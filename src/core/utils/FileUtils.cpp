@@ -1,7 +1,8 @@
-#include "WriteFileAtomic.h"
-#include "PathUtf8.h"
+#include "core/utils/FileUtils.h"
+#include "core/utils/PathUtils.h"
 
 #include <fstream>
+#include <iterator>
 #include <system_error>
 
 namespace editor::core
@@ -20,6 +21,20 @@ bool WriteWholeFile(const std::filesystem::path & _Path, std::string_view _Conte
 }
 
 } // namespace
+
+bool ReadFileText(const std::filesystem::path & _Path, std::string & _Text, std::string & _Error)
+{
+  std::ifstream File(_Path, std::ios::binary);
+  if (!File)
+  {
+    _Error = "Cannot open " + PathToUtf8(_Path.filename());
+    return false;
+  }
+
+  _Text.assign(std::istreambuf_iterator<char>(File), std::istreambuf_iterator<char>());
+
+  return true;
+}
 
 bool WriteFileAtomic(const std::filesystem::path & _Path, std::string_view _Content, std::string & _Error)
 {
@@ -44,6 +59,17 @@ bool WriteFileAtomic(const std::filesystem::path & _Path, std::string_view _Cont
   std::filesystem::remove(TempPath, ErrorCode);
 
   return false;
+}
+
+std::filesystem::path MakeUniquePath(const std::filesystem::path & _Folder, const std::string & _Stem, const std::string & _Extension)
+{
+  std::error_code       ErrorCode;
+  std::filesystem::path Candidate = _Folder / (_Stem + _Extension);
+
+  for (int Index = 2; std::filesystem::exists(Candidate, ErrorCode); ++Index)
+    Candidate = _Folder / (_Stem + " " + std::to_string(Index) + _Extension);
+
+  return Candidate;
 }
 
 } // namespace editor::core

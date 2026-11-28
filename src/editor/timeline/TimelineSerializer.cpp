@@ -1,7 +1,7 @@
 #include "TimelineSerializer.h"
 #include "editor/assets/AssetReferenceJson.h"
-#include "editor/json/JsonFields.h"
 #include "editor/timeline/model/Timeline.h"
+#include "editor/utils/JsonUtils.h"
 
 #include <nlohmann/json.hpp>
 

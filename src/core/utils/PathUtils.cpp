@@ -1,20 +1,19 @@
-#include "AssetPath.h"
+#include "core/utils/PathUtils.h"
+#include "core/utils/StringUtils.h"
 
 #include <algorithm>
 #include <cassert>
-#include <cctype>
 #include <iterator>
-#include <string>
+#include <utility>
 
-namespace editor
+namespace editor::core
 {
 
-namespace
+std::string PathToUtf8(const std::filesystem::path & _Path)
 {
-
-constexpr const char * MetaExtension = ".meta";
-
-} // namespace
+  const auto Utf8 = _Path.u8string();
+  return std::string(Utf8.begin(), Utf8.end());
+}
 
 bool IsSameOrInside(const std::filesystem::path & _Path, const std::filesystem::path & _Folder)
 {
@@ -42,30 +41,12 @@ std::filesystem::path RebasePath(const std::filesystem::path & _Path, const std:
   return Result;
 }
 
-std::filesystem::path MakeMetaPath(const std::filesystem::path & _AssetPath)
+std::string NormalizeExtension(std::string _Extension)
 {
-  std::filesystem::path MetaPath = _AssetPath;
-  MetaPath += MetaExtension;
+  if (!_Extension.empty() && _Extension.front() != '.')
+    _Extension.insert(_Extension.begin(), '.');
 
-  return MetaPath;
+  return ToLower(std::move(_Extension));
 }
 
-bool IsMetaPath(const std::filesystem::path & _Path)
-{
-  const std::string Extension = _Path.extension().string();
-  const std::string Expected  = MetaExtension;
-
-  return std::equal(Extension.begin(), Extension.end(), Expected.begin(), Expected.end(), [](char _Left, char _Right)
-  {
-    return std::tolower(static_cast<unsigned char>(_Left)) == _Right;
-  });
-}
-
-std::filesystem::path GetMetaAssetPath(const std::filesystem::path & _MetaPath)
-{
-  assert(IsMetaPath(_MetaPath));
-
-  return _MetaPath.parent_path() / _MetaPath.stem();
-}
-
-} // namespace editor
+} // namespace editor::core

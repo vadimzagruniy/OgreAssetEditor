@@ -1,9 +1,9 @@
 #include "Application.h"
 #include "core/Log.h"
-#include "editor/Editor.h"
+#include "core/utils/PathUtils.h"
 #include "editor/assets/AssetManager.h"
+#include "editor/Editor.h"
 #include "ui/EditorStyle.h"
-#include "core/PathUtf8.h"
 
 #include <OgreCamera.h>
 #include <OgreImGuiOverlay.h>

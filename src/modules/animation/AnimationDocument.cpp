@@ -1,6 +1,6 @@
 #include "AnimationDocument.h"
 #include "AnimationSerializer.h"
-#include "core/WriteFileAtomic.h"
+#include "core/utils/FileUtils.h"
 #include "editor/assets/AssetRecord.h"
 #include "editor/documents/AssetProperty.h"
 

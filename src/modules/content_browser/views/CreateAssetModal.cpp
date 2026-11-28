@@ -1,6 +1,6 @@
 #include "CreateAssetModal.h"
+#include "core/utils/PathUtils.h"
 #include "editor/assets/AssetNode.h"
-#include "editor/assets/AssetPath.h"
 #include "modules/content_browser/presenter/IContentBrowserPresenter.h"
 
 #include <imgui.h>
@@ -19,14 +19,6 @@ const ImVec4 ErrorColour(1.0f, 0.4f, 0.4f, 1.0f);
 std::string MakeFolderLabel(const std::filesystem::path & _Folder)
 {
   return _Folder.empty() ? "Assets" : "Assets/" + _Folder.generic_string();
-}
-
-bool HasSubfolders(const TAssetNode & _Folder)
-{
-  return std::any_of(_Folder.Children.begin(), _Folder.Children.end(), [](const TAssetNode & _Child)
-  {
-    return _Child.IsDirectory;
-  });
 }
 
 } // namespace
@@ -117,10 +109,10 @@ void CCreateAssetModal::DrawFolder(const TAssetNode & _Folder)
   if (FolderPath == m_Folder)
     Flags |= ImGuiTreeNodeFlags_Selected;
 
-  if (!HasSubfolders(_Folder))
+  if (!_Folder.HasSubfolders())
     Flags |= ImGuiTreeNodeFlags_Leaf;
 
-  if (FolderPath.empty() || IsSameOrInside(m_Folder, FolderPath))
+  if (FolderPath.empty() || core::IsSameOrInside(m_Folder, FolderPath))
     ImGui::SetNextItemOpen(true, ImGuiCond_Appearing);
 
   const bool IsOpen = ImGui::TreeNodeEx(FolderPath.empty() ? "Assets" : _Folder.Name.c_str(), Flags);

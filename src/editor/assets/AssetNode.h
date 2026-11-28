@@ -14,6 +14,8 @@ struct TAssetNode
   std::string             Name;
   bool                    IsDirectory = false;
   std::vector<TAssetNode> Children;
+
+  bool HasSubfolders() const;
 };
 
 } // namespace editor

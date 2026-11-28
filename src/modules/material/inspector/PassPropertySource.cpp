@@ -61,17 +61,6 @@ std::vector<std::string> CollectLabels(const TOptions & _Options)
   return Labels;
 }
 
-template <class TField>
-bool AssignValue(TField & _Field, const TPropertyValue & _Value)
-{
-  const auto * Value = std::get_if<TField>(&_Value);
-  if (!Value)
-    return false;
-
-  _Field = *Value;
-  return true;
-}
-
 TPropertySchema MakePassSchema()
 {
   TPropertyDesc Lighting{"Lighting", "Lighting", EPropertyType::Group};
@@ -153,13 +142,13 @@ bool ApplyCulling(TPassState & _State, const TPropertyValue & _Value)
 bool ApplyValue(TPassState & _State, const std::string & _Identifier, const TPropertyValue & _Value)
 {
   if (const auto ColourField = FindColourField(_Identifier))
-    return AssignValue(_State.*ColourField, _Value);
+    return AssignPropertyValue(_State.*ColourField, _Value);
 
   if (_Identifier == ShininessIdentifier)
-    return AssignValue(_State.Shininess, _Value);
+    return AssignPropertyValue(_State.Shininess, _Value);
 
   if (_Identifier == DepthWriteIdentifier)
-    return AssignValue(_State.IsDepthWriteEnabled, _Value);
+    return AssignPropertyValue(_State.IsDepthWriteEnabled, _Value);
 
   if (_Identifier == BlendingIdentifier)
     return ApplyBlending(_State, _Value);

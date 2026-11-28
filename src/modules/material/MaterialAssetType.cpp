@@ -1,7 +1,7 @@
 #include "MaterialAssetType.h"
 #include "MaterialDocument.h"
 #include "MaterialWorkspace.h"
-#include "core/PathUtf8.h"
+#include "core/utils/PathUtils.h"
 #include "editor/assets/AssetOpenResult.h"
 #include "editor/assets/AssetRecord.h"
 #include "editor/assets/AssetTypeInfo.h"

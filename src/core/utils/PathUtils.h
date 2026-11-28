@@ -1,18 +1,17 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
 
-namespace editor
+namespace editor::core
 {
+
+std::string PathToUtf8(const std::filesystem::path & _Path);
 
 bool IsSameOrInside(const std::filesystem::path & _Path, const std::filesystem::path & _Folder);
 
 std::filesystem::path RebasePath(const std::filesystem::path & _Path, const std::filesystem::path & _OldFolder, const std::filesystem::path & _NewFolder);
 
-std::filesystem::path MakeMetaPath(const std::filesystem::path & _AssetPath);
+std::string NormalizeExtension(std::string _Extension);
 
-bool IsMetaPath(const std::filesystem::path & _Path);
-
-std::filesystem::path GetMetaAssetPath(const std::filesystem::path & _MetaPath);
-
-} // namespace editor
+} // namespace editor::core

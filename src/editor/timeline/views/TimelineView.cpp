@@ -3,9 +3,10 @@
 #include "TimelineTimeFormat.h"
 #include "editor/timeline/model/Timeline.h"
 #include "editor/timeline/presenter/ITimelinePresenter.h"
-#include "editor/timeline/presenter/TimelineSelectMode.h"
 #include "editor/timeline/presenter/TimelineSelection.h"
+#include "editor/timeline/presenter/TimelineSelectMode.h"
 #include "editor/timeline/tracks/TimelineItemKind.h"
+#include "editor/utils/ImGuiUtils.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -101,25 +102,6 @@ float CalcSmallButtonWidth(const char * _Label)
   return ImGui::CalcTextSize(_Label).x + ImGui::GetStyle().FramePadding.x * 2.0f;
 }
 
-std::string TrimToWidth(const std::string & _Text, float _Width)
-{
-  if (ImGui::CalcTextSize(_Text.c_str()).x <= _Width)
-    return _Text;
-
-  const float Ellipsis = ImGui::CalcTextSize("...").x;
-  std::string Result   = _Text;
-
-  while (!Result.empty() && ImGui::CalcTextSize(Result.c_str()).x + Ellipsis > _Width)
-  {
-    Result.pop_back();
-
-    while (!Result.empty() && (static_cast<unsigned char>(Result.back()) & 0xC0) == 0x80)
-      Result.pop_back();
-  }
-
-  return Result + "...";
-}
-
 float CalcSeparatorWidth()
 {
   return ImGui::GetStyle().ItemSpacing.x * 2.0f + 1.0f;
@@ -130,14 +112,6 @@ void DrawToolbarSeparator()
   ImGui::SameLine();
   ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
   ImGui::SameLine();
-}
-
-ImU32 ScaleAlpha(ImU32 _Color, float _Alpha)
-{
-  ImVec4 Color = ImGui::ColorConvertU32ToFloat4(_Color);
-  Color.w *= _Alpha;
-
-  return ImGui::ColorConvertFloat4ToU32(Color);
 }
 
 TTimelineTicks FloorToStep(TTimelineTicks _Time, TTimelineTicks _Step)
@@ -565,7 +539,7 @@ bool CTimelineView::DrawTrackHeader(ITimelinePresenter & _Presenter, const TTime
   const float ButtonSpace  = HasAddKey ? CalcSmallButtonWidth("+") + ImGui::GetStyle().ItemSpacing.x : 0.0f;
   const float LabelWidth   = CellRight - CellLeft - ImGui::GetTreeNodeToLabelSpacing() - ButtonSpace;
   const auto  FullLabel    = GetTrackLabel(_Presenter, _Track);
-  const auto  ShownLabel   = IsRenaming ? std::string() : TrimToWidth(FullLabel, LabelWidth);
+  const auto  ShownLabel   = IsRenaming ? std::string() : FitTextToWidth(FullLabel, LabelWidth);
   const bool  IsMissing    = !_Presenter.IsTargetValid(_Track);
 
   if (IsMissing)

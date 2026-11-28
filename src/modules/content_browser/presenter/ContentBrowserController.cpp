@@ -1,6 +1,8 @@
 #include "ContentBrowserController.h"
 #include "core/ActionQueue.h"
 #include "core/Log.h"
+#include "core/utils/PathUtils.h"
+#include "core/utils/StringUtils.h"
 #include "editor/assets/AssetDatabase.h"
 #include "editor/assets/AssetDependencyIndex.h"
 #include "editor/assets/AssetFactory.h"
@@ -9,7 +11,6 @@
 #include "editor/assets/AssetManager.h"
 #include "editor/assets/AssetMenuEntry.h"
 #include "editor/assets/AssetNode.h"
-#include "editor/assets/AssetPath.h"
 #include "editor/assets/AssetType.h"
 #include "editor/assets/AssetTypeInfo.h"
 #include "editor/assets/AssetTypeRegistry.h"
@@ -23,27 +24,6 @@
 
 namespace editor
 {
-
-namespace
-{
-
-std::string ToLower(std::string _Text)
-{
-  std::transform(_Text.begin(), _Text.end(), _Text.begin(), [](unsigned char _Character)
-  {
-    return static_cast<char>(std::tolower(_Character));
-  });
-
-  return _Text;
-}
-
-std::string ToUtf8(const std::filesystem::path & _Path)
-{
-  const std::u8string Text = _Path.u8string();
-  return std::string(Text.begin(), Text.end());
-}
-
-} // namespace
 
 //
 // Constructor/Destructor
@@ -317,7 +297,7 @@ void CContentBrowserController::SetFilter(const std::string & _Filter)
 {
   Post([this, _Filter]
   {
-    m_Filter = ToLower(_Filter);
+    m_Filter = core::ToLower(_Filter);
     RebuildItems();
   });
 }
@@ -553,7 +533,7 @@ void CContentBrowserController::ApplyCopyPaths(const std::set<std::filesystem::p
     if (!Text.empty())
       Text += '\n';
 
-    Text += ToUtf8(m_AssetManager->GetNode(Path).Record.AbsolutePath);
+    Text += core::PathToUtf8(m_AssetManager->GetNode(Path).Record.AbsolutePath);
   }
 
   if (!Text.empty())
@@ -644,16 +624,16 @@ void CContentBrowserController::HandleAssetsChanged()
 
 void CContentBrowserController::HandleAssetRenamed(const std::filesystem::path & _OldPath, const std::filesystem::path & _NewPath)
 {
-  if (IsSameOrInside(m_CurrentFolder, _OldPath))
-    m_CurrentFolder = RebasePath(m_CurrentFolder, _OldPath, _NewPath);
+  if (core::IsSameOrInside(m_CurrentFolder, _OldPath))
+    m_CurrentFolder = core::RebasePath(m_CurrentFolder, _OldPath, _NewPath);
 
-  if (IsSameOrInside(m_SelectionAnchor, _OldPath))
-    m_SelectionAnchor = RebasePath(m_SelectionAnchor, _OldPath, _NewPath);
+  if (core::IsSameOrInside(m_SelectionAnchor, _OldPath))
+    m_SelectionAnchor = core::RebasePath(m_SelectionAnchor, _OldPath, _NewPath);
 
   std::set<std::filesystem::path> Selection;
 
   for (const auto & Path : m_Selection)
-    Selection.insert(IsSameOrInside(Path, _OldPath) ? RebasePath(Path, _OldPath, _NewPath) : Path);
+    Selection.insert(core::IsSameOrInside(Path, _OldPath) ? core::RebasePath(Path, _OldPath, _NewPath) : Path);
 
   m_Selection = std::move(Selection);
 }
@@ -667,7 +647,7 @@ void CContentBrowserController::RebuildItems()
 
   for (const auto & Child : m_AssetManager->GetNode(m_CurrentFolder).Children)
   {
-    if (!m_Filter.empty() && ToLower(Child.Name).find(m_Filter) == std::string::npos)
+    if (!m_Filter.empty() && core::ToLower(Child.Name).find(m_Filter) == std::string::npos)
       continue;
 
     TContentItem Item;
@@ -685,7 +665,7 @@ void CContentBrowserController::RebuildItems()
     if (_Left.IsDirectory != _Right.IsDirectory)
       return _Left.IsDirectory;
 
-    return ToLower(_Left.Name) < ToLower(_Right.Name);
+    return core::ToLower(_Left.Name) < core::ToLower(_Right.Name);
   });
 }
 

@@ -1,13 +1,13 @@
 #include "SceneSerializer.h"
 #include "editor/assets/AssetReference.h"
 #include "editor/assets/AssetReferenceJson.h"
-#include "editor/json/Json.h"
-#include "editor/json/JsonFields.h"
+#include "editor/utils/Json.h"
+#include "editor/utils/JsonUtils.h"
+#include "model/nodes/MeshNode.h"
 #include "model/SceneAnimation.h"
 #include "model/SceneGraph.h"
 #include "model/SceneNode.h"
 #include "model/SceneNodeSnapshot.h"
-#include "model/nodes/MeshNode.h"
 
 #include <nlohmann/json.hpp>
 

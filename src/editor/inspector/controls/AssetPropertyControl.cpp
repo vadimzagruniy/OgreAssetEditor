@@ -1,6 +1,7 @@
 #include "AssetPropertyControl.h"
 #include "core/ActionQueue.h"
 #include "core/Log.h"
+#include "core/utils/PathUtils.h"
 #include "editor/assets/AssetDatabase.h"
 #include "editor/assets/AssetManager.h"
 #include "editor/assets/AssetNode.h"
@@ -16,7 +17,6 @@
 #include "platform/FileDialogDesc.h"
 #include "ui/DragPayload.h"
 #include "ui/DropPayload.h"
-#include "core/PathUtf8.h"
 
 #include <imgui.h>
 

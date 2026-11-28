@@ -1,11 +1,9 @@
 #include "AnimationAssetType.h"
 #include "AnimationDocument.h"
 #include "AnimationEditor.h"
-#include "views/AnimationTimelineWindow.h"
 #include "core/EditorService.h"
-#include "core/PathUtf8.h"
-#include "core/ReadFileText.h"
-#include "core/WriteFileAtomic.h"
+#include "core/utils/FileUtils.h"
+#include "core/utils/PathUtils.h"
 #include "editor/assets/AssetOpenResult.h"
 #include "editor/assets/AssetRecord.h"
 #include "editor/assets/AssetReferenceJson.h"
@@ -13,6 +11,7 @@
 #include "editor/workspaces/EditorWorkspace.h"
 #include "editor/workspaces/WorkspaceManager.h"
 #include "modules/scene/animation/ISceneAnimationHost.h"
+#include "views/AnimationTimelineWindow.h"
 
 #include <nlohmann/json.hpp>
 

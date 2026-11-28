@@ -1,11 +1,12 @@
 #pragma once
 
-#include <filesystem>
 #include <string>
 
 namespace editor::core
 {
 
-std::string PathToUtf8(const std::filesystem::path & _Path);
+std::string ToLower(std::string _Text);
+
+std::string ToUpper(std::string _Text);
 
 } // namespace editor::core

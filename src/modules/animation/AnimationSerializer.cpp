@@ -1,7 +1,7 @@
 #include "AnimationSerializer.h"
-#include "editor/json/Json.h"
-#include "editor/timeline/TimelineSerializer.h"
 #include "editor/timeline/model/Timeline.h"
+#include "editor/timeline/TimelineSerializer.h"
+#include "editor/utils/Json.h"
 
 #include <nlohmann/json.hpp>
 

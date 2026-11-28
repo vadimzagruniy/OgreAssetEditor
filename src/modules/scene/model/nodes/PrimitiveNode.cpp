@@ -1,6 +1,6 @@
 #include "PrimitiveNode.h"
 #include "editor/inspector/PropertyDesc.h"
-#include "editor/json/JsonFields.h"
+#include "editor/utils/JsonUtils.h"
 
 #include <nlohmann/json.hpp>
 

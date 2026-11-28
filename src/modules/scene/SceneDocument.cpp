@@ -1,13 +1,13 @@
 #include "SceneDocument.h"
 #include "SceneChange.h"
 #include "SceneSerializer.h"
-#include "model/SceneNode.h"
 #include "core/FunctionCommand.h"
-#include "core/WriteFileAtomic.h"
+#include "core/utils/FileUtils.h"
 #include "editor/assets/AssetDatabase.h"
 #include "editor/assets/AssetRecord.h"
 #include "editor/assets/AssetReference.h"
 #include "editor/documents/AssetProperty.h"
+#include "model/SceneNode.h"
 
 #include <algorithm>
 #include <cassert>

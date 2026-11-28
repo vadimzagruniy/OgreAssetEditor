@@ -1,5 +1,6 @@
 #include "ViewAxisGizmo.h"
 #include "AxisColors.h"
+#include "editor/utils/ImGuiUtils.h"
 
 #include <imgui.h>
 
@@ -30,13 +31,6 @@ constexpr float LineThickness     = 2.0f;
 const ImU32 LabelColor      = IM_COL32(20, 21, 24, 255);
 const ImU32 HoverHandleColor = IM_COL32(255, 255, 255, 255);
 const ImU32 BackgroundColor  = IM_COL32(255, 255, 255, 18);
-
-ImU32 FadeColor(ImU32 _Color, float _Alpha)
-{
-  ImVec4 Color = ImGui::ColorConvertU32ToFloat4(_Color);
-  Color.w *= _Alpha;
-  return ImGui::ColorConvertFloat4ToU32(Color);
-}
 
 std::array<TAxisHandle, 6> BuildHandles(const ImVec2 & _Center, float _Radius, const Ogre::Quaternion & _CameraOrientation)
 {
@@ -100,8 +94,8 @@ void DrawHandle(ImDrawList & _DrawList, const ImVec2 & _Center, const TAxisHandl
 
   if (!_Handle.Label)
   {
-    _DrawList.AddCircleFilled(_Handle.Position, _HandleRadius * 0.75f, FadeColor(FillColor, 0.35f));
-    _DrawList.AddCircle(_Handle.Position, _HandleRadius * 0.75f, FadeColor(_Handle.Color, 0.8f), 0, 1.5f);
+    _DrawList.AddCircleFilled(_Handle.Position, _HandleRadius * 0.75f, ScaleAlpha(FillColor, 0.35f));
+    _DrawList.AddCircle(_Handle.Position, _HandleRadius * 0.75f, ScaleAlpha(_Handle.Color, 0.8f), 0, 1.5f);
     return;
   }
 

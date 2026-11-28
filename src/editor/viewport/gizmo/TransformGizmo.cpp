@@ -1,8 +1,9 @@
 #include "TransformGizmo.h"
 #include "editor/render/RenderScene.h"
+#include "editor/utils/ImGuiUtils.h"
 #include "editor/viewport/AxisColors.h"
-#include "editor/viewport/ViewportFrame.h"
 #include "editor/viewport/gizmo/GizmoView.h"
+#include "editor/viewport/ViewportFrame.h"
 
 #include <OgreCamera.h>
 #include <OgreMath.h>
@@ -40,13 +41,6 @@ constexpr std::size_t AxisCount            = 3;
 
 const ImU32 HighlightColor = IM_COL32(255, 210, 60, 255);
 const ImU32 CenterColor    = IM_COL32(230, 230, 230, 255);
-
-ImU32 WithAlpha(ImU32 _Color, float _Alpha)
-{
-  ImVec4 Color = ImGui::ColorConvertU32ToFloat4(_Color);
-  Color.w *= _Alpha;
-  return ImGui::ColorConvertFloat4ToU32(Color);
-}
 
 bool IsAxisHandle(EGizmoHandle _Handle)
 {
@@ -695,7 +689,7 @@ void CTransformGizmo::DrawPlanes(ImDrawList & _DrawList, const TGizmoView & _Vie
     const ImU32 Color = IsHighlighted(MakePlaneHandle(AxisIndex)) ? HighlightColor : GetAxisColor(AxisIndex);
     const auto & [First, Second, Third, Fourth] = *Corners;
 
-    _DrawList.AddQuadFilled(First, Second, Third, Fourth, WithAlpha(Color, 0.35f));
+    _DrawList.AddQuadFilled(First, Second, Third, Fourth, ScaleAlpha(Color, 0.35f));
     _DrawList.AddQuad(First, Second, Third, Fourth, Color, 1.5f);
   }
 }
@@ -705,7 +699,7 @@ void CTransformGizmo::DrawRings(ImDrawList & _DrawList, const TGizmoView & _View
   for (std::size_t AxisIndex = 0; AxisIndex < AxisCount; ++AxisIndex)
   {
     const ImU32 Color     = IsHighlighted(MakeAxisHandle(AxisIndex)) ? HighlightColor : GetAxisColor(AxisIndex);
-    const ImU32 BackColor = WithAlpha(Color, 0.25f);
+    const ImU32 BackColor = ScaleAlpha(Color, 0.25f);
 
     std::optional<ImVec2> Previous;
 

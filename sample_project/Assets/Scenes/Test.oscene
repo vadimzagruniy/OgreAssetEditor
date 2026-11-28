@@ -41,8 +41,8 @@
             1.0
           ],
           "mesh": {
-            "id": "930e232cbf585817",
-            "path": "Characters/OgreHead/aogrehead.mesh"
+            "id": "2bfec72413a68939",
+            "path": "Characters/OgreHead/ogrehead.mesh"
           }
         },
         {
@@ -65,8 +65,8 @@
             0.5
           ],
           "mesh": {
-            "id": "930e232cbf585817",
-            "path": "Characters/OgreHead/aogrehead.mesh"
+            "id": "2bfec72413a68939",
+            "path": "Characters/OgreHead/ogrehead.mesh"
           }
         }
       ]

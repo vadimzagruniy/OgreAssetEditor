@@ -1,4 +1,4 @@
-#include "ResourceRelease.h"
+#include "editor/utils/OgreUtils.h"
 
 #include <OgreResource.h>
 #include <OgreResourceGroupManager.h>

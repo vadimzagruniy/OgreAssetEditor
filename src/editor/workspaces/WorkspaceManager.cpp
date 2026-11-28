@@ -2,9 +2,9 @@
 #include "EditorWorkspace.h"
 #include "IAttachedEditor.h"
 #include "core/Log.h"
+#include "core/utils/PathUtils.h"
 #include "editor/assets/AssetManager.h"
 #include "editor/assets/AssetOpenResult.h"
-#include "editor/assets/AssetPath.h"
 #include "editor/assets/AssetRecord.h"
 #include "editor/assets/AssetType.h"
 #include "editor/assets/AssetTypeRegistry.h"
@@ -32,11 +32,11 @@ std::string MakePathKey(const CEditorWorkspace & _Workspace)
 
 void RelocateDocument(CAssetDocument & _Document, const std::filesystem::path & _OldPath, const std::filesystem::path & _NewPath, const std::filesystem::path & _AssetsRoot)
 {
-  if (!IsSameOrInside(_Document.GetRecord().RelativePath, _OldPath))
+  if (!core::IsSameOrInside(_Document.GetRecord().RelativePath, _OldPath))
     return;
 
   TAssetRecord Record = _Document.GetRecord();
-  Record.RelativePath = RebasePath(Record.RelativePath, _OldPath, _NewPath);
+  Record.RelativePath = core::RebasePath(Record.RelativePath, _OldPath, _NewPath);
   Record.AbsolutePath = (_AssetsRoot / Record.RelativePath).lexically_normal();
 
   _Document.SetRecord(std::move(Record));
@@ -194,7 +194,7 @@ void CWorkspaceManager::CloseAssets(const std::filesystem::path & _Path)
     auto &       Workspace = *m_Workspaces[WorkspaceIndex - 1];
     const auto & Record    = Workspace.GetDocument().GetRecord();
 
-    if (IsSameOrInside(Record.RelativePath, _Path))
+    if (core::IsSameOrInside(Record.RelativePath, _Path))
       Close(WorkspaceIndex - 1);
     else
       CloseAttachedAssets(Workspace, _Path);
@@ -368,7 +368,7 @@ void CWorkspaceManager::CloseAttachedAssets(CEditorWorkspace & _Workspace, const
 
   for (const auto & Editor : _Workspace.GetAttachedEditors())
   {
-    if (IsSameOrInside(Editor->GetDocument().GetRecord().RelativePath, _Path))
+    if (core::IsSameOrInside(Editor->GetDocument().GetRecord().RelativePath, _Path))
       ClosedEditors.push_back(Editor);
   }
 

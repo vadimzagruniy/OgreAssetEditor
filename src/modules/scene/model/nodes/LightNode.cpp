@@ -1,6 +1,6 @@
 #include "LightNode.h"
 #include "editor/inspector/PropertyDesc.h"
-#include "editor/json/JsonFields.h"
+#include "editor/utils/JsonUtils.h"
 
 #include <nlohmann/json.hpp>
 
@@ -51,17 +51,6 @@ std::size_t FindLightTypeIndex(ELightType _LightType)
   });
 
   return static_cast<std::size_t>(std::distance(LightTypeOptions.begin(), Option));
-}
-
-template <class TField>
-bool AssignValue(TField & _Field, const TPropertyValue & _Value)
-{
-  const auto * Value = std::get_if<TField>(&_Value);
-  if (!Value)
-    return false;
-
-  _Field = *Value;
-  return true;
 }
 
 } // namespace
@@ -145,19 +134,19 @@ bool CLightNode::SetValue(const std::string & _Identifier, const TPropertyValue 
   }
 
   if (_Identifier == ColourIdentifier)
-    return AssignValue(m_Colour, _Value);
+    return AssignPropertyValue(m_Colour, _Value);
 
   if (_Identifier == IntensityIdentifier)
-    return AssignValue(m_Intensity, _Value);
+    return AssignPropertyValue(m_Intensity, _Value);
 
   if (_Identifier == RangeIdentifier)
-    return AssignValue(m_Range, _Value);
+    return AssignPropertyValue(m_Range, _Value);
 
   if (_Identifier == InnerIdentifier)
-    return AssignValue(m_SpotInnerAngle, _Value);
+    return AssignPropertyValue(m_SpotInnerAngle, _Value);
 
   if (_Identifier == OuterIdentifier)
-    return AssignValue(m_SpotOuterAngle, _Value);
+    return AssignPropertyValue(m_SpotOuterAngle, _Value);
 
   return CSceneNode::SetValue(_Identifier, _Value);
 }

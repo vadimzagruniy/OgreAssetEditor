@@ -1,7 +1,7 @@
 #include "TextureDocument.h"
 #include "editor/assets/AssetRecord.h"
-#include "editor/assets/ResourceRelease.h"
 #include "editor/documents/AssetProperty.h"
+#include "editor/utils/OgreUtils.h"
 
 #include <OgreTexture.h>
 

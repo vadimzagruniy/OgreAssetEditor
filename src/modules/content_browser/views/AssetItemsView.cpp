@@ -2,6 +2,7 @@
 #include "editor/assets/AssetFactoryInfo.h"
 #include "editor/assets/AssetMenuEntry.h"
 #include "editor/assets/AssetPayload.h"
+#include "editor/utils/ImGuiUtils.h"
 #include "modules/content_browser/presenter/ContentItem.h"
 #include "modules/content_browser/presenter/IContentBrowserPresenter.h"
 #include "ui/DragPayload.h"
@@ -34,22 +35,6 @@ ESelectionMode GetSelectionMode()
     return ESelectionMode::Toggle;
 
   return ESelectionMode::Replace;
-}
-
-std::string FitTextToWidth(const std::string & _Text, float _Width)
-{
-  if (ImGui::CalcTextSize(_Text.c_str()).x <= _Width)
-    return _Text;
-
-  const char * Ellipsis      = "...";
-  const float  EllipsisWidth = ImGui::CalcTextSize(Ellipsis).x;
-
-  std::string Fitted = _Text;
-
-  while (!Fitted.empty() && ImGui::CalcTextSize(Fitted.c_str()).x + EllipsisWidth > _Width)
-    Fitted.pop_back();
-
-  return Fitted + Ellipsis;
 }
 
 } // namespace

@@ -1,5 +1,6 @@
 #include "AssetNameRules.h"
-#include "AssetPath.h"
+#include "core/utils/StringUtils.h"
+#include "editor/assets/AssetMetaSerializer.h"
 
 #include <algorithm>
 #include <array>
@@ -27,21 +28,13 @@ bool IsAllowedCharacter(char _Character)
   return _Character == ' ' || _Character == '_' || _Character == '-' || _Character == '.';
 }
 
-char ToUpper(char _Character)
-{
-  return _Character >= 'a' && _Character <= 'z' ? static_cast<char>(_Character - 'a' + 'A') : _Character;
-}
-
 bool IsReservedName(std::string_view _Name)
 {
-  const std::string_view Stem = _Name.substr(0, _Name.find('.'));
+  const std::string Stem = core::ToUpper(std::string(_Name.substr(0, _Name.find('.'))));
 
-  return std::any_of(ReservedNames.begin(), ReservedNames.end(), [Stem](std::string_view _Reserved)
+  return std::any_of(ReservedNames.begin(), ReservedNames.end(), [&Stem](std::string_view _Reserved)
   {
-    return std::equal(Stem.begin(), Stem.end(), _Reserved.begin(), _Reserved.end(), [](char _Left, char _Right)
-    {
-      return ToUpper(_Left) == _Right;
-    });
+    return Stem == _Reserved;
   });
 }
 

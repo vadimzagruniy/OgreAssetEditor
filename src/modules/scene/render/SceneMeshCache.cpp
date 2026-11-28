@@ -1,5 +1,5 @@
 #include "SceneMeshCache.h"
-#include "editor/assets/ResourceRelease.h"
+#include "editor/utils/OgreUtils.h"
 
 #include <OgreMesh.h>
 #include <OgreMeshManager.h>

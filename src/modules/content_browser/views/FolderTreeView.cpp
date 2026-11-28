@@ -1,6 +1,6 @@
 #include "FolderTreeView.h"
+#include "core/utils/PathUtils.h"
 #include "editor/assets/AssetNode.h"
-#include "editor/assets/AssetPath.h"
 #include "modules/content_browser/presenter/IContentBrowserPresenter.h"
 
 #include <imgui.h>
@@ -9,19 +9,6 @@
 
 namespace editor
 {
-
-namespace
-{
-
-bool HasSubfolders(const TAssetNode & _Folder)
-{
-  return std::any_of(_Folder.Children.begin(), _Folder.Children.end(), [](const TAssetNode & _Child)
-  {
-    return _Child.IsDirectory;
-  });
-}
-
-} // namespace
 
 //
 // Constructor
@@ -63,10 +50,10 @@ void CFolderTreeView::DrawFolder(const TAssetNode & _Folder, bool _IsRevealPendi
   if (FolderPath == CurrentFolder)
     Flags |= ImGuiTreeNodeFlags_Selected;
 
-  if (!HasSubfolders(_Folder))
+  if (!_Folder.HasSubfolders())
     Flags |= ImGuiTreeNodeFlags_Leaf;
 
-  if (_IsRevealPending && FolderPath != CurrentFolder && IsSameOrInside(CurrentFolder, FolderPath))
+  if (_IsRevealPending && FolderPath != CurrentFolder && core::IsSameOrInside(CurrentFolder, FolderPath))
     ImGui::SetNextItemOpen(true);
 
   const bool IsOpen = ImGui::TreeNodeEx(_Folder.Name.c_str(), Flags);

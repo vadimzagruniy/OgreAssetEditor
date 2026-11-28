@@ -2,9 +2,9 @@
 #include "AssetMeta.h"
 #include "AssetMetaSerializer.h"
 #include "AssetNameRules.h"
-#include "AssetPath.h"
 #include "core/Log.h"
-#include "core/PathUtf8.h"
+#include "core/utils/PathUtils.h"
+#include "editor/assets/AssetMetaSerializer.h"
 
 #include <algorithm>
 #include <system_error>

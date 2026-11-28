@@ -6,14 +6,15 @@
 #include "AssetFactoryRegistry.h"
 #include "AssetMetaScanner.h"
 #include "AssetNameRules.h"
-#include "AssetPath.h"
 #include "AssetReference.h"
 #include "AssetType.h"
 #include "AssetTypeInfo.h"
 #include "AssetTypeRegistry.h"
 #include "core/Log.h"
-#include "core/PathUtf8.h"
-#include "core/WriteFileAtomic.h"
+#include "core/utils/FileUtils.h"
+#include "core/utils/PathUtils.h"
+#include "core/utils/StringUtils.h"
+#include "editor/assets/AssetMetaSerializer.h"
 
 #include <OgreResourceGroupManager.h>
 
@@ -32,33 +33,12 @@ namespace
 constexpr const char * NewFolderName = "New Folder";
 constexpr const char * CopySuffix    = " Copy";
 
-std::string ToLower(std::string _Text)
-{
-  std::transform(_Text.begin(), _Text.end(), _Text.begin(), [](unsigned char _Character)
-  {
-    return static_cast<char>(std::tolower(_Character));
-  });
-
-  return _Text;
-}
-
 bool IsNodeOrderedBefore(const TAssetNode & _Left, const TAssetNode & _Right)
 {
   if (_Left.IsDirectory != _Right.IsDirectory)
     return _Left.IsDirectory;
 
-  return ToLower(_Left.Name) < ToLower(_Right.Name);
-}
-
-std::filesystem::path MakeUniquePath(const std::filesystem::path & _Folder, const std::string & _Stem, const std::string & _Extension)
-{
-  std::error_code       ErrorCode;
-  std::filesystem::path Candidate = _Folder / (_Stem + _Extension);
-
-  for (int Index = 2; std::filesystem::exists(Candidate, ErrorCode); ++Index)
-    Candidate = _Folder / (_Stem + " " + std::to_string(Index) + _Extension);
-
-  return Candidate;
+  return core::ToLower(_Left.Name) < core::ToLower(_Right.Name);
 }
 
 } // namespace
@@ -165,7 +145,7 @@ bool CAssetManager::CreateFolder(const std::filesystem::path & _ParentFolder, st
     return false;
   }
 
-  const std::filesystem::path AbsolutePath = MakeUniquePath(ToAbsolute(_ParentFolder), NewFolderName, "");
+  const std::filesystem::path AbsolutePath = core::MakeUniquePath(ToAbsolute(_ParentFolder), NewFolderName, "");
 
   std::error_code ErrorCode;
   if (!std::filesystem::create_directory(AbsolutePath, ErrorCode))
@@ -264,7 +244,7 @@ bool CAssetManager::Duplicate(const std::filesystem::path & _Path, std::filesyst
 
   const std::filesystem::path SourcePath = ToAbsolute(_Path);
   const std::string           Stem       = SourcePath.stem().string() + CopySuffix;
-  const std::filesystem::path TargetPath = MakeUniquePath(SourcePath.parent_path(), Stem, SourcePath.extension().string());
+  const std::filesystem::path TargetPath = core::MakeUniquePath(SourcePath.parent_path(), Stem, SourcePath.extension().string());
 
   std::error_code ErrorCode;
   std::filesystem::copy(SourcePath, TargetPath, std::filesystem::copy_options::recursive, ErrorCode);
@@ -405,7 +385,7 @@ std::string CAssetManager::MakeAssetName(const std::string & _FactoryIdentifier,
   if (!FindFactory(_FactoryIdentifier, Factory, Extension, Error))
     return {};
 
-  return MakeUniquePath(ToAbsolute(_Folder), Factory->GetInfo().DefaultName, Extension).stem().string();
+  return core::MakeUniquePath(ToAbsolute(_Folder), Factory->GetInfo().DefaultName, Extension).stem().string();
 }
 
 bool CAssetManager::CheckAssetName(const std::string & _FactoryIdentifier, const std::filesystem::path & _Folder, const std::string & _Name, std::string & _Error) const

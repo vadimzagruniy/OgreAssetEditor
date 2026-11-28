@@ -1,11 +1,12 @@
 #include "AssetMetaSerializer.h"
 #include "AssetMeta.h"
-#include "core/ReadFileText.h"
-#include "core/WriteFileAtomic.h"
-#include "editor/json/Json.h"
+#include "core/utils/FileUtils.h"
+#include "core/utils/StringUtils.h"
+#include "editor/utils/Json.h"
 
 #include <nlohmann/json.hpp>
 
+#include <cassert>
 #include <cstdint>
 
 namespace editor
@@ -15,6 +16,8 @@ namespace
 {
 
 constexpr std::int64_t MetaFormatVersion = 1;
+
+constexpr const char * MetaExtension = ".meta";
 
 const std::string VersionKey = "version";
 const std::string IdKey      = "id";
@@ -83,6 +86,26 @@ bool LoadAssetMeta(const std::filesystem::path & _MetaPath, TAssetMeta & _Meta, 
 bool SaveAssetMeta(const std::filesystem::path & _MetaPath, const TAssetMeta & _Meta, std::string & _Error)
 {
   return core::WriteFileAtomic(_MetaPath, WriteAssetMeta(_Meta), _Error);
+}
+
+std::filesystem::path MakeMetaPath(const std::filesystem::path & _AssetPath)
+{
+  std::filesystem::path MetaPath = _AssetPath;
+  MetaPath += MetaExtension;
+
+  return MetaPath;
+}
+
+bool IsMetaPath(const std::filesystem::path & _Path)
+{
+  return core::ToLower(_Path.extension().string()) == MetaExtension;
+}
+
+std::filesystem::path GetMetaAssetPath(const std::filesystem::path & _MetaPath)
+{
+  assert(IsMetaPath(_MetaPath));
+
+  return _MetaPath.parent_path() / _MetaPath.stem();
 }
 
 } // namespace editor

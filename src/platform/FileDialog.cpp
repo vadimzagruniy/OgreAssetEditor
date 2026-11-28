@@ -2,7 +2,7 @@
 #include "FileDialogDesc.h"
 #include "FileDialogEvents.h"
 #include "ShellItem.h"
-#include "core/PathUtf8.h"
+#include "core/utils/PathUtils.h"
 
 #include <windows.h>
 #include <shobjidl.h>
