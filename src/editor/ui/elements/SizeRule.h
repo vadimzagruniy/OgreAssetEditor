@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/elements/SizeMode.h"
+#include "editor/ui/elements/SizeMode.h"
 
 namespace editor::ui
 {

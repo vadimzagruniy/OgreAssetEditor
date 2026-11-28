@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ValuePropertyControl.h"
-#include "ui/elements/ColorEdit.h"
+#include "editor/ui/elements/ColorEdit.h"
 
 namespace editor
 {

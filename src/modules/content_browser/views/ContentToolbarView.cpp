@@ -1,8 +1,8 @@
 #include "ContentToolbarView.h"
 #include "editor/assets/AssetFactoryInfo.h"
+#include "editor/ui/elements/Button.h"
+#include "editor/ui/elements/InputText.h"
 #include "modules/content_browser/presenter/IContentBrowserPresenter.h"
-#include "ui/elements/Button.h"
-#include "ui/elements/InputText.h"
 
 #include <cstddef>
 #include <string>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/ModalWindow.h"
+#include "editor/ui/ModalWindow.h"
 
 #include <cstddef>
 #include <memory>

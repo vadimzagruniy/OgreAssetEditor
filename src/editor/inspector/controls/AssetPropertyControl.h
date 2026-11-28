@@ -3,10 +3,10 @@
 #include "PropertyControlContext.h"
 #include "ValuePropertyControl.h"
 #include "editor/assets/AssetReference.h"
-#include "ui/elements/ArrowButton.h"
-#include "ui/elements/Button.h"
-#include "ui/elements/InputText.h"
-#include "ui/elements/Text.h"
+#include "editor/ui/elements/ArrowButton.h"
+#include "editor/ui/elements/Button.h"
+#include "editor/ui/elements/InputText.h"
+#include "editor/ui/elements/Text.h"
 
 #include <filesystem>
 #include <memory>

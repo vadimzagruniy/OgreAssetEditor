@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ValuePropertyControl.h"
-#include "ui/elements/DragFloat3.h"
+#include "editor/ui/elements/DragFloat3.h"
 
 namespace editor
 {

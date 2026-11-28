@@ -9,16 +9,16 @@
 #include "editor/assets/AssetResolveResult.h"
 #include "editor/timeline/presenter/TimelinePresenter.h"
 #include "editor/timeline/views/TimelineView.h"
+#include "editor/ui/ChoiceModal.h"
+#include "editor/ui/ChoiceModalDesc.h"
+#include "editor/ui/ToolBoxDesc.h"
+#include "editor/ui/WindowManager.h"
 #include "editor/workspaces/EditorWorkspace.h"
 #include "editor/workspaces/WorkspaceManager.h"
 #include "modules/animation/AnimationDocument.h"
 #include "modules/animation/AnimationEditor.h"
 #include "modules/animation/AnimationEditors.h"
 #include "modules/scene/animation/ISceneAnimationHost.h"
-#include "ui/ChoiceModal.h"
-#include "ui/ChoiceModalDesc.h"
-#include "ui/ToolBoxDesc.h"
-#include "ui/WindowManager.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

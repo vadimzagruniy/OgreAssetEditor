@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ui/PopupMenu.h"
-#include "ui/layout/Layout.h"
+#include "editor/ui/layout/Layout.h"
+#include "editor/ui/PopupMenu.h"
 
 #include <string>
 #include <vector>

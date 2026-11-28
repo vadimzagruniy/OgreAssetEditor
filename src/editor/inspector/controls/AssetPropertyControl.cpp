@@ -12,11 +12,11 @@
 #include "editor/assets/AssetTypeInfo.h"
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/inspector/PropertyDesc.h"
+#include "editor/ui/DragPayload.h"
+#include "editor/ui/DropPayload.h"
 #include "editor/workspaces/WorkspaceManager.h"
 #include "platform/FileDialog.h"
 #include "platform/FileDialogDesc.h"
-#include "ui/DragPayload.h"
-#include "ui/DropPayload.h"
 
 #include <imgui.h>
 

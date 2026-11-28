@@ -1,7 +1,7 @@
 #include "CreateAssetView.h"
 #include "CreateAssetModal.h"
+#include "editor/ui/WindowManager.h"
 #include "modules/content_browser/presenter/IContentBrowserPresenter.h"
-#include "ui/WindowManager.h"
 
 #include <utility>
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ValuePropertyControl.h"
-#include "ui/elements/CheckBox.h"
+#include "editor/ui/elements/CheckBox.h"
 
 namespace editor
 {

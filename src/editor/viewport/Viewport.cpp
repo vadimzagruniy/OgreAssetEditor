@@ -6,8 +6,8 @@
 #include "ViewportInput.h"
 #include "ViewportNavigation.h"
 #include "editor/render/RenderScene.h"
-#include "ui/elements/Button.h"
-#include "ui/elements/CheckBox.h"
+#include "editor/ui/elements/Button.h"
+#include "editor/ui/elements/CheckBox.h"
 
 #include <OgreCamera.h>
 #include <OgreRay.h>

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/TypeKey.h"
-#include "ui/dock_layout/DockSlot.h"
+#include "editor/ui/dock_layout/DockSlot.h"
 
 #include <deque>
 #include <memory>

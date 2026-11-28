@@ -1,9 +1,9 @@
 #include "SceneObjectsWindow.h"
-#include "modules/scene/SceneTemplatePayload.h"
+#include "editor/ui/DragPayload.h"
+#include "editor/ui/ToolBoxDesc.h"
 #include "modules/scene/model/SceneNodeTemplate.h"
 #include "modules/scene/presenter/ISceneEditorPresenter.h"
-#include "ui/DragPayload.h"
-#include "ui/ToolBoxDesc.h"
+#include "modules/scene/SceneTemplatePayload.h"
 
 #include <imgui.h>
 

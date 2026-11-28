@@ -8,13 +8,13 @@
 #include "editor/assets/AssetManager.h"
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModulesManager.h"
+#include "editor/ui/dock_layout/DockLayoutBuilder.h"
+#include "editor/ui/dock_layout/DockLayoutDesc.h"
+#include "editor/ui/dock_layout/DockSlot.h"
+#include "editor/ui/WindowManager.h"
 #include "editor/workspaces/WorkspaceController.h"
 #include "editor/workspaces/WorkspaceManager.h"
 #include "editor/workspaces/WorkspaceWindow.h"
-#include "ui/WindowManager.h"
-#include "ui/dock_layout/DockLayoutBuilder.h"
-#include "ui/dock_layout/DockLayoutDesc.h"
-#include "ui/dock_layout/DockSlot.h"
 
 #include <imgui.h>
 

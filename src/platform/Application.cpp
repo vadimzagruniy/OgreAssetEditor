@@ -3,7 +3,7 @@
 #include "core/utils/PathUtils.h"
 #include "editor/assets/AssetManager.h"
 #include "editor/Editor.h"
-#include "ui/EditorStyle.h"
+#include "editor/ui/EditorStyle.h"
 
 #include <OgreCamera.h>
 #include <OgreImGuiOverlay.h>

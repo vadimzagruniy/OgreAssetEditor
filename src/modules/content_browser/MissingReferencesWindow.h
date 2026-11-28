@@ -1,8 +1,8 @@
 #pragma once
 
 #include "editor/assets/MissingAssetReference.h"
-#include "ui/DockedWindow.h"
-#include "ui/elements/Button.h"
+#include "editor/ui/DockedWindow.h"
+#include "editor/ui/elements/Button.h"
 
 #include <cstdint>
 #include <memory>

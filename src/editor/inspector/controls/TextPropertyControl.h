@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ValuePropertyControl.h"
-#include "ui/elements/InputText.h"
+#include "editor/ui/elements/InputText.h"
 
 namespace editor
 {

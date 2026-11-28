@@ -1,5 +1,5 @@
 #include "SceneTemplatePayload.h"
-#include "ui/DragPayload.h"
+#include "editor/ui/DragPayload.h"
 
 namespace editor
 {

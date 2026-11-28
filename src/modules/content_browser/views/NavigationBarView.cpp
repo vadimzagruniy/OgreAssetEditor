@@ -1,9 +1,9 @@
 #include "NavigationBarView.h"
+#include "editor/ui/elements/ArrowButton.h"
+#include "editor/ui/elements/Button.h"
+#include "editor/ui/elements/Text.h"
+#include "editor/ui/layout/ChildArea.h"
 #include "modules/content_browser/presenter/IContentBrowserPresenter.h"
-#include "ui/elements/ArrowButton.h"
-#include "ui/elements/Button.h"
-#include "ui/elements/Text.h"
-#include "ui/layout/ChildArea.h"
 
 #include <imgui.h>
 

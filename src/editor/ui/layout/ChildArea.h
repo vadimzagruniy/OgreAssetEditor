@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ui/elements/ElementSetup.h"
-#include "ui/layout/Layout.h"
+#include "editor/ui/elements/ElementSetup.h"
+#include "editor/ui/layout/Layout.h"
 
 #include <string>
 

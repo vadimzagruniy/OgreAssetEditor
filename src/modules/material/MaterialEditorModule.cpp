@@ -5,9 +5,9 @@
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModuleInfo.h"
 #include "editor/modules/ModuleRegistry.h"
+#include "editor/ui/ToolBoxDesc.h"
+#include "editor/ui/WindowManager.h"
 #include "presenter/MaterialEditorController.h"
-#include "ui/ToolBoxDesc.h"
-#include "ui/WindowManager.h"
 #include "views/MaterialOutlineWindow.h"
 
 namespace editor

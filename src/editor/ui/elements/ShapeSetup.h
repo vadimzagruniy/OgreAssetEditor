@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/elements/ElementSetup.h"
+#include "editor/ui/elements/ElementSetup.h"
 
 #include <optional>
 #include <string>

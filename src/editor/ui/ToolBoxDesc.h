@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/dock_layout/DockSlot.h"
+#include "editor/ui/dock_layout/DockSlot.h"
 
 #include <string>
 

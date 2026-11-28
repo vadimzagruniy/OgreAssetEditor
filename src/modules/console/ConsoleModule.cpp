@@ -4,8 +4,8 @@
 #include "core/Log.h"
 #include "editor/modules/ModuleInfo.h"
 #include "editor/modules/ModuleRegistry.h"
-#include "ui/ToolBoxDesc.h"
-#include "ui/WindowManager.h"
+#include "editor/ui/ToolBoxDesc.h"
+#include "editor/ui/WindowManager.h"
 
 namespace editor
 {

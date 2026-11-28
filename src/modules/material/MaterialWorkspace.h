@@ -1,7 +1,7 @@
 #pragma once
 
+#include "editor/ui/layout/Layout.h"
 #include "editor/workspaces/EditorWorkspace.h"
-#include "ui/layout/Layout.h"
 
 #include <cstddef>
 #include <memory>

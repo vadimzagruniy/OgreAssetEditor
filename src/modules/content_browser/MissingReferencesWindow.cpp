@@ -6,13 +6,13 @@
 #include "editor/assets/AssetManager.h"
 #include "editor/assets/AssetPayload.h"
 #include "editor/assets/AssetRecord.h"
+#include "editor/ui/ChoiceModal.h"
+#include "editor/ui/ChoiceModalDesc.h"
+#include "editor/ui/DragPayload.h"
+#include "editor/ui/DropPayload.h"
+#include "editor/ui/ToolBoxDesc.h"
+#include "editor/ui/WindowManager.h"
 #include "editor/workspaces/WorkspaceManager.h"
-#include "ui/ChoiceModal.h"
-#include "ui/ChoiceModalDesc.h"
-#include "ui/DragPayload.h"
-#include "ui/DropPayload.h"
-#include "ui/ToolBoxDesc.h"
-#include "ui/WindowManager.h"
 
 #include <imgui.h>
 

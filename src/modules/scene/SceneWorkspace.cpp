@@ -7,6 +7,9 @@
 #include "core/EditorService.h"
 #include "editor/assets/AssetPayload.h"
 #include "editor/render/RenderScene.h"
+#include "editor/ui/DragPayload.h"
+#include "editor/ui/DropPayload.h"
+#include "editor/ui/elements/ComboBox.h"
 #include "editor/viewport/gizmo/TransformGizmo.h"
 #include "editor/viewport/Viewport.h"
 #include "editor/viewport/ViewportFrame.h"
@@ -14,12 +17,9 @@
 #include "model/nodes/LightNode.h"
 #include "presenter/SceneEditorController.h"
 #include "render/SceneSync.h"
-#include "ui/DragPayload.h"
-#include "ui/DropPayload.h"
-#include "ui/elements/ComboBox.h"
 #include "views/SceneObjectsWindow.h"
-#include "views/SceneViewportIcons.h"
 #include "views/SceneOutlinerWindow.h"
+#include "views/SceneViewportIcons.h"
 
 #include <OgreCamera.h>
 #include <OgrePlane.h>

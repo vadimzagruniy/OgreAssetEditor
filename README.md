@@ -90,13 +90,16 @@ The sample project includes `ogrehead.mesh` with its material and textures from 
 ```
 src/
   core/        type keys, service locator, logging, signals, commands, undo stack, action queue
+    utils/       std-only helpers: paths and UTF-8, file reading and atomic writing, strings
   platform/    OGRE + SDL application, Windows shell and file dialog
-  ui/          window base classes, tool window manager, modal windows, popup menu, drag and drop payloads
-    elements/    retained UI elements (buttons, combo boxes, drags, inputs) with fluent setup
-    layout/      row/column layouts and child areas
-    dock_layout/ default dock layout: dock slots and the layout builder
-    widgets/     small reusable ImGui widgets (splitter)
   editor/
+    ui/          window base classes, tool window manager, modal windows, popup menu, drag and drop payloads;
+                 does not include other editor folders or modules
+      elements/    retained UI elements (buttons, combo boxes, drags, inputs) with fluent setup
+      layout/      row/column layouts and child areas
+      dock_layout/ default dock layout: dock slots and the layout builder
+      widgets/     small reusable ImGui widgets (splitter)
+    utils/       editor helpers: JSON fields, ImGui colors and text, OGRE resource release
     assets/      project asset scanning, asset types, asset factories and their registries
     documents/   asset document base: asset record, change history, dirty state and saving
     inspector/   property schema, property values and the property source interface

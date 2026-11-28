@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/DockedWindow.h"
+#include "editor/ui/DockedWindow.h"
 
 #include <memory>
 

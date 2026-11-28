@@ -1,13 +1,13 @@
 #include "SceneOutlinerWindow.h"
 #include "editor/assets/AssetPayload.h"
-#include "modules/scene/SceneDocument.h"
-#include "modules/scene/SceneTemplatePayload.h"
+#include "editor/ui/DragPayload.h"
+#include "editor/ui/DropPayload.h"
+#include "editor/ui/ToolBoxDesc.h"
 #include "modules/scene/model/SceneGraph.h"
 #include "modules/scene/model/SceneNode.h"
 #include "modules/scene/presenter/ISceneEditorPresenter.h"
-#include "ui/DragPayload.h"
-#include "ui/DropPayload.h"
-#include "ui/ToolBoxDesc.h"
+#include "modules/scene/SceneDocument.h"
+#include "modules/scene/SceneTemplatePayload.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

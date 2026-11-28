@@ -1,7 +1,7 @@
 #pragma once
 
 #include "editor/inspector/controls/PropertyControlContext.h"
-#include "ui/DockedWindow.h"
+#include "editor/ui/DockedWindow.h"
 
 #include <memory>
 

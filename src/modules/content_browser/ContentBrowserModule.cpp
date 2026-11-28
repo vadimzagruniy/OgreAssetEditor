@@ -11,10 +11,10 @@
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModuleInfo.h"
 #include "editor/modules/ModuleRegistry.h"
+#include "editor/ui/ToolBoxDesc.h"
+#include "editor/ui/WindowManager.h"
 #include "editor/workspaces/WorkspaceManager.h"
 #include "presenter/ContentBrowserController.h"
-#include "ui/ToolBoxDesc.h"
-#include "ui/WindowManager.h"
 
 namespace editor
 {

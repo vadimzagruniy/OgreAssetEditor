@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ValuePropertyControl.h"
-#include "ui/elements/ComboBox.h"
+#include "editor/ui/elements/ComboBox.h"
 
 namespace editor
 {

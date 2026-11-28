@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/elements/ShapeSetup.h"
+#include "editor/ui/elements/ShapeSetup.h"
 
 namespace editor::ui
 {

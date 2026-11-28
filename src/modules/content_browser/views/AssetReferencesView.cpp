@@ -1,8 +1,8 @@
 #include "AssetReferencesView.h"
+#include "editor/ui/ChoiceModal.h"
+#include "editor/ui/ChoiceModalDesc.h"
+#include "editor/ui/WindowManager.h"
 #include "modules/content_browser/presenter/IContentBrowserPresenter.h"
-#include "ui/ChoiceModal.h"
-#include "ui/ChoiceModalDesc.h"
-#include "ui/WindowManager.h"
 
 #include <string>
 #include <utility>

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "ui/elements/SizeRule.h"
-#include "ui/elements/StyleColor.h"
-#include "ui/elements/StyleVar.h"
+#include "editor/ui/elements/SizeRule.h"
+#include "editor/ui/elements/StyleColor.h"
+#include "editor/ui/elements/StyleVar.h"
 
 #include <imgui.h>
 

@@ -4,10 +4,10 @@
 #include "editor/documents/AssetProperty.h"
 #include "editor/inspector/controls/PropertyPanel.h"
 #include "editor/inspector/IPropertySource.h"
+#include "editor/ui/ToolBoxDesc.h"
 #include "editor/workspaces/EditorWorkspace.h"
 #include "editor/workspaces/WorkspaceController.h"
 #include "editor/workspaces/WorkspaceManager.h"
-#include "ui/ToolBoxDesc.h"
 
 #include <imgui.h>
 

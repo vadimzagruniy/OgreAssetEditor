@@ -1,18 +1,20 @@
 #pragma once
 
-#include "ui/elements/ShapeSetup.h"
+#include "editor/ui/elements/ElementSetup.h"
 
 namespace editor::ui
 {
 
-class CCircle final:
-  public CShapeSetup<CCircle>
+class CSpacer final:
+  public CElementSetup<CSpacer>
 {
 public: // Constructor
 
-  CCircle();
+  CSpacer();
 
 protected: // CElement
+
+  ImVec2 CalcContentSize() const override;
 
   void OnDraw(const ImVec2 & _Size) override;
 };

@@ -2,15 +2,15 @@
 #include "MaterialDocument.h"
 #include "MaterialSelection.h"
 #include "editor/render/PreviewScene.h"
-#include "editor/render/RenderScene.h"
 #include "editor/render/PreviewShape.h"
+#include "editor/render/RenderScene.h"
+#include "editor/ui/elements/ComboBox.h"
+#include "editor/ui/elements/Text.h"
 #include "editor/viewport/Viewport.h"
 #include "inspector/PassPropertySource.h"
 #include "inspector/TextureUnitPropertySource.h"
 #include "presenter/MaterialEditorController.h"
 #include "views/MaterialOutlineWindow.h"
-#include "ui/elements/ComboBox.h"
-#include "ui/elements/Text.h"
 
 #include <imgui.h>
 

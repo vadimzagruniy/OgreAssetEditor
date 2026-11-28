@@ -1,8 +1,8 @@
 #include "MaterialOutlineWindow.h"
+#include "editor/ui/ToolBoxDesc.h"
 #include "modules/material/MaterialDocument.h"
 #include "modules/material/MaterialNode.h"
 #include "modules/material/presenter/IMaterialEditorPresenter.h"
-#include "ui/ToolBoxDesc.h"
 
 #include <OgreMaterial.h>
 #include <OgrePass.h>

@@ -1,8 +1,8 @@
 #include "WindowManager.h"
+#include "DockedWindow.h"
 #include "ModalWindow.h"
 #include "ToolBoxDesc.h"
-#include "DockedWindow.h"
-#include "ui/dock_layout/DockLayoutBuilder.h"
+#include "editor/ui/dock_layout/DockLayoutBuilder.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

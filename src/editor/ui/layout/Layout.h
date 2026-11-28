@@ -1,8 +1,8 @@
 #pragma once
 
-#include "ui/elements/ElementSetup.h"
-#include "ui/layout/LayoutAlign.h"
-#include "ui/layout/LayoutDirection.h"
+#include "editor/ui/elements/ElementSetup.h"
+#include "editor/ui/layout/LayoutAlign.h"
+#include "editor/ui/layout/LayoutDirection.h"
 
 #include <cstddef>
 #include <memory>

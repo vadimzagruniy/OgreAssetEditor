@@ -1,8 +1,8 @@
 #pragma once
 
+#include "editor/ui/elements/InputText.h"
+#include "editor/ui/ModalWindow.h"
 #include "modules/content_browser/presenter/AssetCreationRequest.h"
-#include "ui/ModalWindow.h"
-#include "ui/elements/InputText.h"
 
 #include <cstddef>
 #include <filesystem>
