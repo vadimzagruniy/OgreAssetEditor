@@ -33,6 +33,7 @@ CViewportGrid::CViewportGrid(Ogre::SceneManager * _SceneManager):
   m_SceneManager(_SceneManager),
   m_Node(_SceneManager->getRootSceneNode()->createChildSceneNode()),
   m_Plane(nullptr),
+  m_CellStep(0.0f),
   m_IsVisible(true)
 {
   CreatePlane();
@@ -66,6 +67,11 @@ void CViewportGrid::SetVisible(bool _IsVisible)
   m_Node->setVisible(m_IsVisible);
 }
 
+void CViewportGrid::SetCellStep(float _CellStep)
+{
+  m_CellStep = _CellStep;
+}
+
 void CViewportGrid::Update(const Ogre::Vector3 & _CameraPosition, float _ViewDistance)
 {
   if (!m_Plane || !m_IsVisible)
@@ -73,10 +79,13 @@ void CViewportGrid::Update(const Ogre::Vector3 & _CameraPosition, float _ViewDis
 
   // Three levels of 1x, 10x and 100x cells; the finest one fades out as the camera moves away,
   // so a level reaches the next one with the same alpha and the switch is not visible.
-  const float Level        = std::log10(std::max(_ViewDistance / CellsAcrossView, MinCellSize));
+  const bool  HasStep      = m_CellStep > 0.0f;
+  const float BaseCellSize = HasStep ? m_CellStep : 1.0f;
+  const float RawLevel     = std::log10(std::max(_ViewDistance / CellsAcrossView, MinCellSize) / BaseCellSize);
+  const float Level        = HasStep ? std::max(RawLevel, 0.0f) : RawLevel;
   const float Exponent     = std::floor(Level);
   const float Remaining    = 1.0f - (Level - Exponent);
-  const float CellSize     = std::pow(10.0f, Exponent);
+  const float CellSize     = BaseCellSize * std::pow(10.0f, Exponent);
   const float FadeDistance = _ViewDistance * FadeFactor;
 
   auto * Section = m_Plane->getSection(0);

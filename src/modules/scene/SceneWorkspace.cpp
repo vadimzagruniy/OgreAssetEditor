@@ -7,16 +7,20 @@
 #include "core/EditorService.h"
 #include "editor/assets/AssetPayload.h"
 #include "editor/render/RenderScene.h"
+#include "editor/settings/EditorSettings.h"
 #include "editor/ui/DragPayload.h"
 #include "editor/ui/DropPayload.h"
+#include "editor/ui/elements/CheckBox.h"
 #include "editor/ui/elements/ComboBox.h"
 #include "editor/viewport/gizmo/TransformGizmo.h"
+#include "editor/viewport/TransformManipulation.h"
 #include "editor/viewport/Viewport.h"
 #include "editor/viewport/ViewportFrame.h"
 #include "inspector/SceneNodePropertySource.h"
 #include "model/nodes/LightNode.h"
 #include "presenter/SceneEditorController.h"
 #include "render/SceneSync.h"
+#include "tools/SceneTransformTool.h"
 #include "views/SceneObjectsWindow.h"
 #include "views/SceneOutlinerWindow.h"
 #include "views/SceneViewportIcons.h"
@@ -27,7 +31,10 @@
 #include <imgui.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
+#include <cstdio>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -41,7 +48,39 @@ namespace
 constexpr std::array<const char *, 3> ModeLabels{"Move", "Rotate", "Scale"};
 constexpr std::array<const char *, 2> SpaceLabels{"World", "Local"};
 
-constexpr float ComboWidthScale = 6.0f;
+constexpr std::array<float, 7> TranslateSteps{0.1f, 0.5f, 1.0f, 5.0f, 10.0f, 50.0f, 100.0f};
+constexpr std::array<float, 5> RotateSteps{5.0f, 15.0f, 30.0f, 45.0f, 90.0f};
+constexpr std::array<float, 5> ScaleSteps{0.01f, 0.1f, 0.25f, 0.5f, 1.0f};
+
+constexpr float ComboWidthScale     = 6.0f;
+constexpr float StepComboWidthScale = 4.0f;
+
+template <std::size_t TCount>
+std::vector<std::string> MakeStepLabels(const std::array<float, TCount> & _Steps, const char * _Suffix)
+{
+  std::vector<std::string> Labels;
+
+  for (const float Step : _Steps)
+  {
+    char Label[32];
+    std::snprintf(Label, sizeof(Label), "%g%s", Step, _Suffix);
+    Labels.emplace_back(Label);
+  }
+
+  return Labels;
+}
+
+template <std::size_t TCount>
+std::optional<std::size_t> FindStepIndex(const std::array<float, TCount> & _Steps, float _Step)
+{
+  for (std::size_t StepIndex = 0; StepIndex < TCount; ++StepIndex)
+  {
+    if (std::abs(_Steps[StepIndex] - _Step) <= _Steps[StepIndex] * 1e-4f)
+      return StepIndex;
+  }
+
+  return std::nullopt;
+}
 
 bool IsMouseInFrame(const TViewportFrame & _Frame)
 {
@@ -54,21 +93,27 @@ bool IsMouseInFrame(const TViewportFrame & _Frame)
 // Constructor/Destructor
 //
 
-CSceneWorkspace::CSceneWorkspace(std::shared_ptr<CSceneDocument> _Document, std::shared_ptr<CSceneEditorController> _Controller, std::string _ResourceGroup, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<core::CLog> _Log):
+CSceneWorkspace::CSceneWorkspace(std::shared_ptr<CSceneDocument> _Document, std::shared_ptr<CSceneEditorController> _Controller, std::string _ResourceGroup, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<CEditorSettings> _Settings, std::shared_ptr<const CSnapService> _Snapping, std::shared_ptr<core::CLog> _Log):
   CEditorWorkspace(_Document),
   m_Document(std::move(_Document)),
   m_Selection(std::make_shared<CSceneSelection>()),
   m_Controller(std::move(_Controller)),
+  m_Settings(std::move(_Settings)),
   m_NodeProperties(std::make_shared<CSceneNodePropertySource>(m_Document, m_Selection)),
   m_RenderScene(std::make_unique<CRenderScene>()),
   m_Sync(std::make_unique<CSceneSync>(*m_RenderScene, std::move(_Assets), std::move(_ResourceGroup), std::move(_NodeBindings), std::move(_Log))),
   m_Viewport(std::make_unique<CViewport>(*m_RenderScene)),
   m_Gizmo(std::make_unique<CTransformGizmo>(*m_RenderScene)),
+  m_TransformTool(std::make_unique<CSceneTransformTool>(m_Document, m_Selection, std::move(_Snapping))),
   m_Icons(std::make_unique<CSceneViewportIcons>(*m_RenderScene)),
   m_AnimationHost(std::make_shared<CSceneAnimationHost>(m_Document, m_Selection, *m_Sync)),
   m_Toolbar(ui::ELayoutDirection::Row),
   m_ModeCombo(m_Toolbar.Add(ui::CComboBox("Tool"))),
   m_SpaceCombo(m_Toolbar.Add(ui::CComboBox("Space"))),
+  m_SnapCheckBox(m_Toolbar.Add(ui::CCheckBox("Snap"))),
+  m_TranslateStepCombo(m_Toolbar.Add(ui::CComboBox("Step"))),
+  m_RotateStepCombo(m_Toolbar.Add(ui::CComboBox("Angle"))),
+  m_ScaleStepCombo(m_Toolbar.Add(ui::CComboBox("Scale"))),
   m_ChangedConnection(0)
 {
   GetServices().Register<ISceneAnimationHost>(m_AnimationHost);
@@ -137,6 +182,7 @@ void CSceneWorkspace::OnGui()
   HandleEditShortcuts();
   DrawToolbar();
 
+  m_Viewport->SetGridStep(m_Settings->GetSnapSettings().TranslateStep);
   m_Viewport->Draw("##SceneViewport");
 }
 
@@ -156,19 +202,19 @@ void CSceneWorkspace::SetupViewport()
     return DrawOverlay(_Frame);
   });
 
-  m_Gizmo->OnDrag([this](const Ogre::Affine3 & _Transform)
+  m_Gizmo->OnDrag([this](const TTransformManipulation & _Manipulation)
   {
-    m_Document->PreviewWorldTransform(m_Selection->GetNode(), _Transform);
+    m_TransformTool->Manipulate(_Manipulation);
   });
 
   m_Gizmo->OnDragFinished([this]
   {
-    m_Document->CommitPreview();
+    m_TransformTool->Finish();
   });
 
   m_Gizmo->OnDragCanceled([this]
   {
-    m_Document->CancelPreview();
+    m_TransformTool->Cancel();
   });
 }
 
@@ -183,6 +229,39 @@ void CSceneWorkspace::SetupToolbar()
   {
     m_Gizmo->SetSpace(static_cast<EGizmoSpace>(_SpaceIndex));
   });
+
+  SetupSnapToolbar();
+}
+
+void CSceneWorkspace::SetupSnapToolbar()
+{
+  m_SnapCheckBox.SetTooltip("Snap moves, rotations and scales to the steps").OnToggled([this](bool _IsChecked)
+  {
+    auto Settings = m_Settings->GetSnapSettings();
+    Settings.IsEnabled = _IsChecked;
+    m_Settings->SetSnapSettings(Settings);
+  });
+
+  m_TranslateStepCombo.SetItems(MakeStepLabels(TranslateSteps, "")).SetTooltip("Move step and grid size").OnSelected([this](std::size_t _StepIndex)
+  {
+    auto Settings = m_Settings->GetSnapSettings();
+    Settings.TranslateStep = TranslateSteps[_StepIndex];
+    m_Settings->SetSnapSettings(Settings);
+  });
+
+  m_RotateStepCombo.SetItems(MakeStepLabels(RotateSteps, " deg")).SetTooltip("Rotation step").OnSelected([this](std::size_t _StepIndex)
+  {
+    auto Settings = m_Settings->GetSnapSettings();
+    Settings.RotateStep = RotateSteps[_StepIndex];
+    m_Settings->SetSnapSettings(Settings);
+  });
+
+  m_ScaleStepCombo.SetItems(MakeStepLabels(ScaleSteps, "")).SetTooltip("Scale step").OnSelected([this](std::size_t _StepIndex)
+  {
+    auto Settings = m_Settings->GetSnapSettings();
+    Settings.ScaleStep = ScaleSteps[_StepIndex];
+    m_Settings->SetSnapSettings(Settings);
+  });
 }
 
 void CSceneWorkspace::DrawToolbar()
@@ -195,7 +274,27 @@ void CSceneWorkspace::DrawToolbar()
   m_SpaceCombo.SetWidth(ComboWidth);
   m_SpaceCombo.SetSelectedIndex(static_cast<std::size_t>(m_Gizmo->GetSpace()));
 
+  DrawSnapToolbar();
+
   m_Toolbar.Draw();
+}
+
+void CSceneWorkspace::DrawSnapToolbar()
+{
+  const auto & Settings  = m_Settings->GetSnapSettings();
+  const auto   Mode      = m_Gizmo->GetMode();
+  const float  StepWidth = ImGui::GetFontSize() * StepComboWidthScale;
+
+  m_SnapCheckBox.SetChecked(Settings.IsEnabled);
+
+  m_TranslateStepCombo.SetWidth(StepWidth).SetVisible(Mode == EGizmoMode::Translate);
+  m_TranslateStepCombo.SetSelectedIndex(FindStepIndex(TranslateSteps, Settings.TranslateStep));
+
+  m_RotateStepCombo.SetWidth(StepWidth).SetVisible(Mode == EGizmoMode::Rotate);
+  m_RotateStepCombo.SetSelectedIndex(FindStepIndex(RotateSteps, Settings.RotateStep));
+
+  m_ScaleStepCombo.SetWidth(StepWidth).SetVisible(Mode == EGizmoMode::Scale);
+  m_ScaleStepCombo.SetSelectedIndex(FindStepIndex(ScaleSteps, Settings.ScaleStep));
 }
 
 void CSceneWorkspace::HandleShortcuts()

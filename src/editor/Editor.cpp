@@ -8,10 +8,13 @@
 #include "editor/assets/AssetManager.h"
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModulesManager.h"
+#include "editor/settings/EditorSettings.h"
 #include "editor/ui/dock_layout/DockLayoutBuilder.h"
 #include "editor/ui/dock_layout/DockLayoutDesc.h"
 #include "editor/ui/dock_layout/DockSlot.h"
 #include "editor/ui/WindowManager.h"
+#include "editor/viewport/snapping/IncrementSnapProvider.h"
+#include "editor/viewport/snapping/SnapService.h"
 #include "editor/workspaces/WorkspaceController.h"
 #include "editor/workspaces/WorkspaceManager.h"
 #include "editor/workspaces/WorkspaceWindow.h"
@@ -35,6 +38,8 @@ CEditor::CEditor(std::filesystem::path _ProjectRoot):
   m_AssetDatabase(std::make_shared<CAssetDatabase>()),
   m_AssetDependencies(std::make_shared<CAssetDependencyIndex>(m_AssetDatabase, m_AssetTypes, m_Log)),
   m_AssetManager(std::make_shared<CAssetManager>(m_AssetTypes, m_AssetFactories, m_AssetDatabase, m_AssetDependencies, m_Log)),
+  m_Settings(std::make_shared<CEditorSettings>()),
+  m_SnapService(std::make_shared<CSnapService>(m_Settings)),
   m_WorkspaceManager(std::make_shared<CWorkspaceManager>(m_AssetTypes, m_Log)),
   m_WindowManager(std::make_shared<ui::CWindowManager>()),
   m_WorkspaceController(std::make_shared<CWorkspaceController>(m_WorkspaceManager, m_WindowManager, m_Log)),
@@ -59,6 +64,10 @@ CEditor::CEditor(std::filesystem::path _ProjectRoot):
   m_Services->Register(m_AssetManager);
   m_Services->Register(m_AssetDatabase);
   m_Services->Register(m_AssetDependencies);
+  m_Services->Register(m_Settings);
+  m_Services->Register(m_SnapService);
+
+  m_SnapService->Register(std::make_shared<CIncrementSnapProvider>(), 0);
   m_Services->Register(m_AssetTypes);
   m_Services->Register(m_AssetFactories);
   m_Services->Register(m_WorkspaceManager);

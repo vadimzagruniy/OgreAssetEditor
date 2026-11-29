@@ -11,8 +11,10 @@
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModuleInfo.h"
 #include "editor/modules/ModuleRegistry.h"
+#include "editor/settings/EditorSettings.h"
 #include "editor/ui/ToolBoxDesc.h"
 #include "editor/ui/WindowManager.h"
+#include "editor/viewport/snapping/SnapService.h"
 #include "model/nodes/LightNode.h"
 #include "model/nodes/MeshNode.h"
 #include "model/nodes/PrimitiveNode.h"
@@ -90,10 +92,12 @@ bool CSceneEditorModule::Startup(core::CEditorService & _Services, std::string &
   auto ActionQueue    = _Services.GetService<core::CActionQueue>();
   auto EditorLog      = _Services.GetService<core::CLog>();
   auto AssetDatabase  = _Services.GetService<CAssetDatabase>();
+  auto Settings       = _Services.GetService<CEditorSettings>();
+  auto SnapService    = _Services.GetService<CSnapService>();
 
-  if (!AssetTypes || !AssetFactories || !WindowManager || !ActionQueue || !EditorLog || !AssetDatabase)
+  if (!AssetTypes || !AssetFactories || !WindowManager || !ActionQueue || !EditorLog || !AssetDatabase || !Settings || !SnapService)
   {
-    _Error = "Scene Editor module requires the asset type registry, asset factory registry, asset database, window manager, action queue and log services.";
+    _Error = "Scene Editor module requires the asset type registry, asset factory registry, asset database, editor settings, snap service, window manager, action queue and log services.";
     return false;
   }
 
@@ -124,7 +128,7 @@ bool CSceneEditorModule::Startup(core::CEditorService & _Services, std::string &
   const ui::TToolBoxDesc ObjectsDesc{GetInfo().Name, "Scene Objects", false, ui::EDockSlot::RightBottom, 0};
   m_WindowManager->RegisterToolBox(ObjectsDesc, std::make_shared<CSceneObjectsWindow>(ObjectsDesc, Controller));
 
-  AssetTypes->Register(std::make_shared<CSceneAssetType>(std::move(Controller), NodeTypes, std::move(NodeBindings), std::move(AssetDatabase), std::move(EditorLog)));
+  AssetTypes->Register(std::make_shared<CSceneAssetType>(std::move(Controller), NodeTypes, std::move(NodeBindings), std::move(AssetDatabase), std::move(Settings), std::move(SnapService), std::move(EditorLog)));
   AssetFactories->Register(std::make_shared<CSceneFactory>(std::move(NodeTypes)));
 
   return true;

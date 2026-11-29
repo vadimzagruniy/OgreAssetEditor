@@ -46,6 +46,8 @@ public: // Interface
 
   void OnOverlay(std::function<bool(const TViewportFrame &)> _Callback);
 
+  void SetGridStep(float _GridStep);
+
 private: // Implementation
 
   void SetupToolbar();

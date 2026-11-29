@@ -17,6 +17,7 @@ namespace editor
 
 class CRenderScene;
 struct TGizmoView;
+struct TTransformManipulation;
 struct TViewportFrame;
 
 class CTransformGizmo
@@ -39,7 +40,7 @@ public: // Interface
 
   bool Draw(const TViewportFrame & _Frame, const Ogre::Affine3 & _Transform);
 
-  void OnDrag(std::function<void(const Ogre::Affine3 &)> _Callback);
+  void OnDrag(std::function<void(const TTransformManipulation &)> _Callback);
 
   void OnDragFinished(std::function<void()> _Callback);
 
@@ -57,13 +58,13 @@ private: // Implementation
 
   void UpdateDrag(const std::optional<TGizmoView> & _View, const TViewportFrame & _Frame);
 
-  std::optional<Ogre::Affine3> CalcDragTransform(const TGizmoView & _View, const TViewportFrame & _Frame);
+  std::optional<TTransformManipulation> CalcManipulation(const TGizmoView & _View, const TViewportFrame & _Frame);
 
-  std::optional<Ogre::Affine3> CalcTranslation(const TViewportFrame & _Frame) const;
+  bool CalcTranslation(const TViewportFrame & _Frame, TTransformManipulation & _Manipulation) const;
 
-  Ogre::Affine3 CalcRotation(const TGizmoView & _View);
+  void CalcRotation(const TGizmoView & _View, TTransformManipulation & _Manipulation);
 
-  std::optional<Ogre::Affine3> CalcScale(const TGizmoView & _View, const TViewportFrame & _Frame) const;
+  bool CalcScale(const TGizmoView & _View, const TViewportFrame & _Frame, TTransformManipulation & _Manipulation) const;
 
   Ogre::Ray GetMouseRay(const TViewportFrame & _Frame) const;
 
@@ -81,14 +82,14 @@ private: // Implementation
 
 private: // Attributes
 
-  const CRenderScene &                       m_Scene;
-  EGizmoMode                                 m_Mode;
-  EGizmoSpace                                m_Space;
-  EGizmoHandle                               m_HoveredHandle;
-  std::optional<TGizmoDrag>                  m_Drag;
-  std::function<void(const Ogre::Affine3 &)> m_DragCallback;
-  std::function<void()>                      m_DragFinishedCallback;
-  std::function<void()>                      m_DragCanceledCallback;
+  const CRenderScene &                                m_Scene;
+  EGizmoMode                                          m_Mode;
+  EGizmoSpace                                         m_Space;
+  EGizmoHandle                                        m_HoveredHandle;
+  std::optional<TGizmoDrag>                           m_Drag;
+  std::function<void(const TTransformManipulation &)> m_DragCallback;
+  std::function<void()>                               m_DragFinishedCallback;
+  std::function<void()>                               m_DragCanceledCallback;
 };
 
 } // namespace editor

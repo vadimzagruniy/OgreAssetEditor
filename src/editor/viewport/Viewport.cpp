@@ -142,6 +142,11 @@ void CViewport::OnOverlay(std::function<bool(const TViewportFrame &)> _Callback)
   m_OverlayCallback = std::move(_Callback);
 }
 
+void CViewport::SetGridStep(float _GridStep)
+{
+  m_Grid->SetCellStep(_GridStep);
+}
+
 //
 // Implementation
 //

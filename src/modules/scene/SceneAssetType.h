@@ -13,16 +13,18 @@ class CLog;
 } // namespace core
 
 class CAssetDatabase;
+class CEditorSettings;
 class CSceneEditorController;
 class CSceneNodeBindings;
 class CSceneNodeTypes;
+class CSnapService;
 
 class CSceneAssetType final:
   public IAssetType
 {
 public: // Constructor
 
-  CSceneAssetType(std::shared_ptr<CSceneEditorController> _Controller, std::shared_ptr<const CSceneNodeTypes> _NodeTypes, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<core::CLog> _Log);
+  CSceneAssetType(std::shared_ptr<CSceneEditorController> _Controller, std::shared_ptr<const CSceneNodeTypes> _NodeTypes, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<CEditorSettings> _Settings, std::shared_ptr<const CSnapService> _Snapping, std::shared_ptr<core::CLog> _Log);
 
 public: // IAssetType
 
@@ -40,6 +42,8 @@ private: // Attributes
   std::shared_ptr<const CSceneNodeTypes>    m_NodeTypes;
   std::shared_ptr<const CSceneNodeBindings> m_NodeBindings;
   std::shared_ptr<const CAssetDatabase>     m_Assets;
+  std::shared_ptr<CEditorSettings>          m_Settings;
+  std::shared_ptr<const CSnapService>       m_Snapping;
   std::shared_ptr<core::CLog>               m_Log;
 };
 

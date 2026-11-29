@@ -3,6 +3,7 @@
 #include "editor/utils/ImGuiUtils.h"
 #include "editor/viewport/AxisColors.h"
 #include "editor/viewport/gizmo/GizmoView.h"
+#include "editor/viewport/TransformManipulation.h"
 #include "editor/viewport/ViewportFrame.h"
 
 #include <OgreCamera.h>
@@ -389,7 +390,7 @@ bool CTransformGizmo::Draw(const TViewportFrame & _Frame, const Ogre::Affine3 & 
   return WasDragging || m_HoveredHandle != EGizmoHandle::None;
 }
 
-void CTransformGizmo::OnDrag(std::function<void(const Ogre::Affine3 &)> _Callback)
+void CTransformGizmo::OnDrag(std::function<void(const TTransformManipulation &)> _Callback)
 {
   m_DragCallback = std::move(_Callback);
 }
@@ -481,17 +482,34 @@ EGizmoHandle CTransformGizmo::FindHoveredHandle(const TGizmoView & _View) const
 
 void CTransformGizmo::BeginDrag(const TGizmoView & _View, const TViewportFrame & _Frame, EGizmoHandle _Handle)
 {
+  const bool IsLocal = m_Space == EGizmoSpace::Local || m_Mode == EGizmoMode::Scale;
+
   TGizmoDrag Drag;
   Drag.Handle      = _Handle;
+  Drag.Space       = IsLocal ? EGizmoSpace::Local : EGizmoSpace::World;
   Drag.Position    = _View.Position;
   Drag.Orientation = _View.Orientation;
   Drag.Scale       = _View.Scale;
+  Drag.Axes        = _View.Axes;
   Drag.StartMouseX = ImGui::GetIO().MousePos.x;
 
   if (IsAxisHandle(_Handle))
-    Drag.Axis = _View.Axes[GetAxisIndex(_Handle)];
+  {
+    Drag.Axis                              = _View.Axes[GetAxisIndex(_Handle)];
+    Drag.ActiveAxes[GetAxisIndex(_Handle)] = true;
+  }
   else if (IsPlaneHandle(_Handle))
-    Drag.Axis = _View.Axes[GetPlaneIndex(_Handle)];
+  {
+    const auto [FirstIndex, SecondIndex] = GetOtherAxes(GetPlaneIndex(_Handle));
+
+    Drag.Axis                    = _View.Axes[GetPlaneIndex(_Handle)];
+    Drag.ActiveAxes[FirstIndex]  = true;
+    Drag.ActiveAxes[SecondIndex] = true;
+  }
+  else
+  {
+    Drag.ActiveAxes = {true, true, true};
+  }
 
   const Ogre::Ray Ray = GetMouseRay(_Frame);
 
@@ -546,50 +564,73 @@ void CTransformGizmo::UpdateDrag(const std::optional<TGizmoView> & _View, const 
   if (Drag.IsCanceled || !_View)
     return;
 
-  const auto Transform = CalcDragTransform(*_View, _Frame);
-  if (Transform && m_DragCallback)
-    m_DragCallback(*Transform);
+  const auto Manipulation = CalcManipulation(*_View, _Frame);
+  if (Manipulation && m_DragCallback)
+    m_DragCallback(*Manipulation);
 }
 
-std::optional<Ogre::Affine3> CTransformGizmo::CalcDragTransform(const TGizmoView & _View, const TViewportFrame & _Frame)
+std::optional<TTransformManipulation> CTransformGizmo::CalcManipulation(const TGizmoView & _View, const TViewportFrame & _Frame)
 {
+  const auto & Drag = *m_Drag;
+
+  TTransformManipulation Manipulation;
+  Manipulation.Mode             = m_Mode;
+  Manipulation.Space            = Drag.Space;
+  Manipulation.StartPosition    = Drag.Position;
+  Manipulation.StartOrientation = Drag.Orientation;
+  Manipulation.StartScale       = Drag.Scale;
+  Manipulation.Axes             = Drag.Axes;
+  Manipulation.ActiveAxes       = Drag.ActiveAxes;
+  Manipulation.Scale            = Drag.Scale;
+  Manipulation.MouseRay         = GetMouseRay(_Frame);
+
+  bool IsValid = true;
+
   switch (m_Mode)
   {
-    case EGizmoMode::Translate: return CalcTranslation(_Frame);
-    case EGizmoMode::Rotate:    return CalcRotation(_View);
-    case EGizmoMode::Scale:     return CalcScale(_View, _Frame);
+    case EGizmoMode::Translate:
+      IsValid = CalcTranslation(_Frame, Manipulation);
+      break;
+
+    case EGizmoMode::Rotate:
+      CalcRotation(_View, Manipulation);
+      break;
+
+    case EGizmoMode::Scale:
+      IsValid = CalcScale(_View, _Frame, Manipulation);
+      break;
   }
 
-  return std::nullopt;
+  if (!IsValid)
+    return std::nullopt;
+
+  return Manipulation;
 }
 
-std::optional<Ogre::Affine3> CTransformGizmo::CalcTranslation(const TViewportFrame & _Frame) const
+bool CTransformGizmo::CalcTranslation(const TViewportFrame & _Frame, TTransformManipulation & _Manipulation) const
 {
-  const auto &    Drag     = *m_Drag;
-  const Ogre::Ray Ray      = GetMouseRay(_Frame);
-  Ogre::Vector3   Position = Drag.Position;
+  const auto &    Drag = *m_Drag;
+  const Ogre::Ray Ray  = GetMouseRay(_Frame);
 
   if (IsPlaneHandle(Drag.Handle))
   {
     const auto Hit = IntersectPlane(Ray, Drag.Axis, Drag.Position);
     if (!Hit)
-      return std::nullopt;
+      return false;
 
-    Position += *Hit - Drag.StartPoint;
-  }
-  else
-  {
-    const auto Parameter = ClosestAxisParameter(Ray, Drag.Position, Drag.Axis);
-    if (!Parameter)
-      return std::nullopt;
-
-    Position += Drag.Axis * (*Parameter - Drag.StartParameter);
+    _Manipulation.Translation = *Hit - Drag.StartPoint;
+    return true;
   }
 
-  return Ogre::Affine3(Position, Drag.Orientation, Drag.Scale);
+  const auto Parameter = ClosestAxisParameter(Ray, Drag.Position, Drag.Axis);
+  if (!Parameter)
+    return false;
+
+  _Manipulation.Translation = Drag.Axis * (*Parameter - Drag.StartParameter);
+  return true;
 }
 
-Ogre::Affine3 CTransformGizmo::CalcRotation(const TGizmoView & _View)
+void CTransformGizmo::CalcRotation(const TGizmoView & _View, TTransformManipulation & _Manipulation)
 {
   auto & Drag = *m_Drag;
 
@@ -597,15 +638,14 @@ Ogre::Affine3 CTransformGizmo::CalcRotation(const TGizmoView & _View)
   Drag.Angle        += std::remainder(MouseAngle - Drag.PreviousAngle, Ogre::Math::TWO_PI);
   Drag.PreviousAngle = MouseAngle;
 
-  const Ogre::Quaternion Rotation(Ogre::Radian(Drag.Angle * Drag.AngleSign), Drag.Axis);
-
-  return Ogre::Affine3(Drag.Position, Rotation * Drag.Orientation, Drag.Scale);
+  _Manipulation.RotationAngle = Drag.Angle * Drag.AngleSign;
+  _Manipulation.RotationAxis  = Drag.Axis;
 }
 
-std::optional<Ogre::Affine3> CTransformGizmo::CalcScale(const TGizmoView & _View, const TViewportFrame & _Frame) const
+bool CTransformGizmo::CalcScale(const TGizmoView & _View, const TViewportFrame & _Frame, TTransformManipulation & _Manipulation) const
 {
-  const auto &  Drag  = *m_Drag;
-  Ogre::Vector3 Scale = Drag.Scale;
+  const auto &    Drag  = *m_Drag;
+  Ogre::Vector3 & Scale = _Manipulation.Scale;
 
   if (Drag.Handle == EGizmoHandle::Center)
   {
@@ -616,12 +656,12 @@ std::optional<Ogre::Affine3> CTransformGizmo::CalcScale(const TGizmoView & _View
   {
     const auto Parameter = ClosestAxisParameter(GetMouseRay(_Frame), Drag.Position, Drag.Axis);
     if (!Parameter)
-      return std::nullopt;
+      return false;
 
     Scale[GetAxisIndex(Drag.Handle)] *= std::max(*Parameter / Drag.StartParameter, MinimumScaleFactor);
   }
 
-  return Ogre::Affine3(Drag.Position, Drag.Orientation, Scale);
+  return true;
 }
 
 Ogre::Ray CTransformGizmo::GetMouseRay(const TViewportFrame & _Frame) const

@@ -25,6 +25,8 @@ public: // Interface
 
   void SetVisible(bool _IsVisible);
 
+  void SetCellStep(float _CellStep);
+
   void Update(const Ogre::Vector3 & _CameraPosition, float _ViewDistance);
 
 private: // Implementation
@@ -36,6 +38,7 @@ private: // Attributes
   Ogre::SceneManager * m_SceneManager;
   Ogre::SceneNode *    m_Node;
   Ogre::ManualObject * m_Plane;
+  float                m_CellStep;
   bool                 m_IsVisible;
 };
 
