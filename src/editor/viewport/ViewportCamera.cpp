@@ -1,6 +1,7 @@
 #include "ViewportCamera.h"
 
 #include <OgreAxisAlignedBox.h>
+#include <OgreCamera.h>
 #include <OgreMath.h>
 #include <OgreSceneNode.h>
 
@@ -27,6 +28,7 @@ constexpr float MoveSpeedFactor    = 1.5f;
 constexpr float FastMoveMultiplier = 4.0f;
 constexpr float TransitionDuration = 0.25f;
 constexpr float VerticalThreshold  = 0.999f;
+constexpr float OrthoDepthFactor   = 2.0f;
 
 float WrapAngle(float _Angle)
 {
@@ -58,12 +60,14 @@ Ogre::Vector3 CalcCenter(const Ogre::AxisAlignedBox & _Bounds)
 // Constructor
 //
 
-CViewportCamera::CViewportCamera(Ogre::SceneNode * _CameraNode):
+CViewportCamera::CViewportCamera(Ogre::SceneNode * _CameraNode, Ogre::Camera * _Camera):
   m_CameraNode(_CameraNode),
+  m_Camera(_Camera),
   m_Pose{Ogre::Vector3::ZERO, DefaultYaw, DefaultPitch, 10.0f},
   m_TransitionTime(0.0f),
   m_IsTransitioning(false),
-  m_SceneRadius(1.0f)
+  m_SceneRadius(1.0f),
+  m_Projection(EViewportProjection::Perspective)
 {
   ApplyPose();
 }
@@ -182,6 +186,17 @@ void CViewportCamera::Update(float _DeltaTime)
   ApplyPose();
 }
 
+void CViewportCamera::SetProjection(EViewportProjection _Projection)
+{
+  m_Projection = _Projection;
+  ApplyPose();
+}
+
+EViewportProjection CViewportCamera::GetProjection() const noexcept
+{
+  return m_Projection;
+}
+
 const TCameraPose & CViewportCamera::GetPose() const noexcept
 {
   return m_Pose;
@@ -195,6 +210,14 @@ Ogre::Quaternion CViewportCamera::GetOrientation() const
 Ogre::Vector3 CViewportCamera::GetPosition() const
 {
   return CalcPosition(m_Pose);
+}
+
+float CViewportCamera::GetViewDepth() const
+{
+  if (m_Projection == EViewportProjection::Perspective)
+    return m_Pose.Distance;
+
+  return m_Pose.Distance + m_SceneRadius * OrthoDepthFactor;
 }
 
 //
@@ -229,8 +252,26 @@ void CViewportCamera::StartTransition(const TCameraPose & _Target)
 
 void CViewportCamera::ApplyPose()
 {
-  m_CameraNode->setOrientation(CalcOrientation(m_Pose));
-  m_CameraNode->setPosition(CalcPosition(m_Pose));
+  const Ogre::Quaternion Orientation = CalcOrientation(m_Pose);
+
+  m_CameraNode->setOrientation(Orientation);
+  m_CameraNode->setPosition(m_Pose.Pivot + Orientation * Ogre::Vector3(0.0f, 0.0f, GetViewDepth()));
+
+  ApplyProjection();
+}
+
+void CViewportCamera::ApplyProjection()
+{
+  if (m_Projection == EViewportProjection::Perspective)
+  {
+    m_Camera->setProjectionType(Ogre::PT_PERSPECTIVE);
+    return;
+  }
+
+  const float HalfFov = m_Camera->getFOVy().valueRadians() * 0.5f;
+
+  m_Camera->setProjectionType(Ogre::PT_ORTHOGRAPHIC);
+  m_Camera->setOrthoWindowHeight(2.0f * m_Pose.Distance * std::tan(HalfFov));
 }
 
 } // namespace editor

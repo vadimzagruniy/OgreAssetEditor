@@ -17,7 +17,7 @@ fragment_program Editor/GridFP glsl hlsl
     {
         param_named_auto gridLayout     custom 0
         param_named_auto levelAlpha     custom 1
-        param_named_auto cameraPosition camera_position
+        param_named_auto eyePosition    custom 2
         param_named      lineColor      float4 0.62 0.64 0.68 1.0
         param_named      axisXColor     float4 0.88 0.31 0.37 0.9
         param_named      axisZColor     float4 0.24 0.56 0.87 0.9

@@ -72,6 +72,7 @@ private: // Attributes
   std::unique_ptr<CViewportGrid>              m_Grid;
   ui::CLayout                                 m_Toolbar;
   ui::CCheckBox &                             m_GridCheckBox;
+  ui::CButton &                               m_ProjectionButton;
   ui::CButton &                               m_FrameButton;
   std::uint64_t                               m_ContentRevision;
   std::uint64_t                               m_BoundsRevision;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CameraPose.h"
+#include "ViewportProjection.h"
 
 #include <OgrePrerequisites.h>
 #include <OgreQuaternion.h>
@@ -12,7 +13,7 @@ class CViewportCamera
 {
 public: // Constructor
 
-  explicit CViewportCamera(Ogre::SceneNode * _CameraNode);
+  CViewportCamera(Ogre::SceneNode * _CameraNode, Ogre::Camera * _Camera);
 
 public: // Interface
 
@@ -34,11 +35,17 @@ public: // Interface
 
   void Update(float _DeltaTime);
 
+  void SetProjection(EViewportProjection _Projection);
+
+  EViewportProjection GetProjection() const noexcept;
+
   const TCameraPose & GetPose() const noexcept;
 
   Ogre::Quaternion GetOrientation() const;
 
   Ogre::Vector3 GetPosition() const;
+
+  float GetViewDepth() const;
 
 private: // Implementation
 
@@ -52,15 +59,19 @@ private: // Implementation
 
   void ApplyPose();
 
+  void ApplyProjection();
+
 private: // Attributes
 
-  Ogre::SceneNode * m_CameraNode;
-  TCameraPose       m_Pose;
-  TCameraPose       m_TransitionStart;
-  TCameraPose       m_TransitionTarget;
-  float             m_TransitionTime;
-  bool              m_IsTransitioning;
-  float             m_SceneRadius;
+  Ogre::SceneNode *   m_CameraNode;
+  Ogre::Camera *      m_Camera;
+  TCameraPose         m_Pose;
+  TCameraPose         m_TransitionStart;
+  TCameraPose         m_TransitionTarget;
+  float               m_TransitionTime;
+  bool                m_IsTransitioning;
+  float               m_SceneRadius;
+  EViewportProjection m_Projection;
 };
 
 } // namespace editor

@@ -73,11 +73,12 @@ TViewportInput ReadInput()
 
 CViewport::CViewport(CRenderScene & _Scene):
   m_Scene(_Scene),
-  m_Camera(std::make_unique<CViewportCamera>(_Scene.GetCameraNode())),
+  m_Camera(std::make_unique<CViewportCamera>(_Scene.GetCameraNode(), _Scene.GetCamera())),
   m_Navigation(std::make_unique<CViewportNavigation>()),
   m_Grid(std::make_unique<CViewportGrid>(_Scene.GetSceneManager())),
   m_Toolbar(ui::ELayoutDirection::Row),
   m_GridCheckBox(m_Toolbar.Add(ui::CCheckBox("Grid"))),
+  m_ProjectionButton(m_Toolbar.Add(ui::CButton("Perspective"))),
   m_FrameButton(m_Toolbar.Add(ui::CButton("Frame"))),
   m_ContentRevision(0),
   m_BoundsRevision(0)
@@ -158,6 +159,12 @@ void CViewport::SetupToolbar()
     m_Grid->SetVisible(_IsChecked);
   });
 
+  m_ProjectionButton.SetTooltip("Switch between perspective and orthographic projection").OnClick([this]
+  {
+    const bool IsPerspective = m_Camera->GetProjection() == EViewportProjection::Perspective;
+    m_Camera->SetProjection(IsPerspective ? EViewportProjection::Orthographic : EViewportProjection::Perspective);
+  });
+
   m_FrameButton.SetTooltip("Frame the object (F)").OnClick([this]
   {
     m_Camera->Frame(m_Scene.GetContentBounds());
@@ -167,6 +174,8 @@ void CViewport::SetupToolbar()
 void CViewport::DrawToolbar(const ImVec2 & _Origin)
 {
   const float Margin = ImGui::GetStyle().WindowPadding.x;
+
+  m_ProjectionButton.SetLabel(m_Camera->GetProjection() == EViewportProjection::Perspective ? "Perspective" : "Orthographic");
 
   ImGui::SetCursorScreenPos(ImVec2(_Origin.x + Margin, _Origin.y + Margin));
   m_Toolbar.Draw();
@@ -215,11 +224,12 @@ void CViewport::HandlePick(const TViewportInput & _Input, const ImVec2 & _Origin
 
 void CViewport::UpdateClipRange() const
 {
-  const float Distance = m_Camera->GetPose().Distance;
-  auto *      Camera   = m_Scene.GetCamera();
+  const float Distance  = m_Camera->GetPose().Distance;
+  const float BackShift = m_Camera->GetViewDepth() - Distance;
+  auto *      Camera    = m_Scene.GetCamera();
 
   Camera->setNearClipDistance(Distance * NearClipFactor);
-  Camera->setFarClipDistance(Distance * FarClipFactor);
+  Camera->setFarClipDistance(BackShift + Distance * FarClipFactor);
 }
 
 void CViewport::DrawImage(const ImVec2 & _Origin, const ImVec2 & _Size) const

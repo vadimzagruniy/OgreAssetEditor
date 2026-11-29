@@ -421,7 +421,8 @@ std::optional<TGizmoView> CTransformGizmo::BuildView(const TViewportFrame & _Fra
 
   _Transform.decomposition(View.Position, View.Scale, View.Orientation);
 
-  const Ogre::Vector3 ToCamera = Camera->getDerivedPosition() - View.Position;
+  const bool          IsOrthographic = Camera->getProjectionType() == Ogre::PT_ORTHOGRAPHIC;
+  const Ogre::Vector3 ToCamera       = IsOrthographic ? -Camera->getDerivedDirection() : Camera->getDerivedPosition() - View.Position;
   if (ToCamera.isZeroLength())
     return std::nullopt;
 

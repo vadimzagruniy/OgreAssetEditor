@@ -30,6 +30,7 @@
 #include <OgreRay.h>
 #include <imgui.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -396,7 +397,7 @@ Ogre::Vector3 CSceneWorkspace::FindDropPosition(const TViewportFrame & _Frame) c
   if (GroundHit.first)
     return Ray.getPoint(GroundHit.second);
 
-  return Ray.getPoint(m_RenderScene->GetCamera()->getDerivedPosition().length());
+  return Ray.getPoint(std::max(-Ray.getOrigin().dotProduct(Ray.getDirection()), 0.0f));
 }
 
 bool CSceneWorkspace::DrawGizmo(const TViewportFrame & _Frame)

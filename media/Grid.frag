@@ -6,7 +6,7 @@
 OGRE_UNIFORMS(
     uniform vec4 gridLayout;   // x: cell size of the finest level, y: fade distance
     uniform vec4 levelAlpha;   // alpha of the cell, 10x cell and 100x cell levels
-    uniform vec3 cameraPosition;
+    uniform vec4 eyePosition;  // perspective eye position, also used in orthographic views
     uniform vec4 lineColor;
     uniform vec4 axisXColor;
     uniform vec4 axisZColor;
@@ -43,7 +43,7 @@ MAIN_DECLARATION
     color = mix(color, axisXColor, axisCoverage(worldPosition.z));
     color = mix(color, axisZColor, axisCoverage(worldPosition.x));
 
-    vec3  toFragment    = worldPosition - cameraPosition;
+    vec3  toFragment    = worldPosition - eyePosition.xyz;
     float distanceFade  = 1.0 - smoothstep(gridLayout.y * 0.3, gridLayout.y, length(toFragment.xz));
     float horizonFade   = smoothstep(0.0, 0.15, abs(normalize(toFragment).y));
 

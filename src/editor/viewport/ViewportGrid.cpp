@@ -91,6 +91,7 @@ void CViewportGrid::Update(const Ogre::Vector3 & _CameraPosition, float _ViewDis
   auto * Section = m_Plane->getSection(0);
   Section->setCustomParameter(0, Ogre::Vector4(CellSize, FadeDistance, 0.0f, 0.0f));
   Section->setCustomParameter(1, Ogre::Vector4(Remaining * MinorAlpha, MinorAlpha + Remaining * (MajorAlpha - MinorAlpha), MajorAlpha, 0.0f));
+  Section->setCustomParameter(2, Ogre::Vector4(_CameraPosition.x, _CameraPosition.y, _CameraPosition.z, 0.0f));
 
   // The plane follows the camera, while the lines stay put because the shader draws them in world space.
   m_Node->setPosition(_CameraPosition.x, 0.0f, _CameraPosition.z);
