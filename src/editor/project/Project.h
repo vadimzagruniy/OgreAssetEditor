@@ -21,11 +21,15 @@ public: // Interface
 
   bool Open(const std::filesystem::path & _Path, std::string & _Error);
 
+  bool Save(std::string & _Error) const;
+
   const std::filesystem::path & GetFilePath() const noexcept;
 
   std::filesystem::path GetRootPath() const;
 
   const std::string & GetName() const noexcept;
+
+  bool SetName(const std::string & _Name, std::string & _Error);
 
 private: // Implementation
 

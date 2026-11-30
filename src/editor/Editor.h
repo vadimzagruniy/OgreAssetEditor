@@ -76,6 +76,8 @@ private: // Implementation
 
   void DrawEditMenu();
 
+  void ShowProjectSettings();
+
   void HandleShortcuts();
 
   void DrawDockSpace();

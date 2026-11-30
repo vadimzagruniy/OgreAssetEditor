@@ -9,11 +9,13 @@
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModulesManager.h"
 #include "editor/project/Project.h"
+#include "editor/project/ProjectSettingsWindow.h"
 #include "editor/settings/EditorSettings.h"
 #include "editor/settings/ProjectUserState.h"
 #include "editor/ui/dock_layout/DockLayoutBuilder.h"
 #include "editor/ui/dock_layout/DockLayoutDesc.h"
 #include "editor/ui/dock_layout/DockSlot.h"
+#include "editor/ui/ToolBoxDesc.h"
 #include "editor/ui/WindowManager.h"
 #include "editor/viewport/snapping/IncrementSnapProvider.h"
 #include "editor/viewport/snapping/SnapService.h"
@@ -81,6 +83,10 @@ CEditor::CEditor(std::filesystem::path _ProjectPath):
   m_Services->Register(m_SnapService);
 
   m_SnapService->Register(std::make_shared<CIncrementSnapProvider>(), 0);
+
+  const ui::TToolBoxDesc ProjectSettingsDesc{"Editor", "Project Settings", false, ui::EDockSlot::Right, 1};
+  m_WindowManager->RegisterToolBox(ProjectSettingsDesc, std::make_shared<CProjectSettingsWindow>(m_Project, m_Log));
+
   m_Services->Register(m_AssetTypes);
   m_Services->Register(m_AssetFactories);
   m_Services->Register(m_WorkspaceManager);
@@ -277,7 +283,22 @@ void CEditor::DrawEditMenu()
   if (ImGui::MenuItem(RedoName.empty() ? "Redo" : ("Redo " + RedoName).c_str(), "Ctrl+Y", false, !RedoName.empty()))
     m_WorkspaceController->RedoActive();
 
+  ImGui::Separator();
+
+  if (ImGui::MenuItem("Project Settings..."))
+    ShowProjectSettings();
+
   ImGui::EndMenu();
+}
+
+void CEditor::ShowProjectSettings()
+{
+  const auto Window = m_WindowManager->GetToolBox(core::TypeOf<CProjectSettingsWindow>());
+  if (!Window)
+    return;
+
+  Window->SetVisible(true);
+  Window->RequestFocus();
 }
 
 void CEditor::HandleShortcuts()

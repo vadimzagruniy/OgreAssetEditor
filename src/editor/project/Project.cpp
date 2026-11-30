@@ -50,6 +50,17 @@ bool CProject::Open(const std::filesystem::path & _Path, std::string & _Error)
   return ReadProject(Text, _Error);
 }
 
+bool CProject::Save(std::string & _Error) const
+{
+  TJson Root = TJson::object();
+  Root["version"] = FileVersion;
+  Root["name"]    = m_Name;
+
+  const std::string Text = Root.dump(2, ' ', false, TJson::error_handler_t::replace) + "\n";
+
+  return core::WriteFileAtomic(m_FilePath, Text, _Error);
+}
+
 const std::filesystem::path & CProject::GetFilePath() const noexcept
 {
   return m_FilePath;
@@ -63,6 +74,19 @@ std::filesystem::path CProject::GetRootPath() const
 const std::string & CProject::GetName() const noexcept
 {
   return m_Name;
+}
+
+bool CProject::SetName(const std::string & _Name, std::string & _Error)
+{
+  if (_Name.empty())
+  {
+    _Error = "Project name cannot be empty.";
+    return false;
+  }
+
+  m_Name = _Name;
+
+  return true;
 }
 
 //
