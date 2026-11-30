@@ -2,20 +2,24 @@
 
 #include "editor/ui/DockedWindow.h"
 #include "editor/ui/elements/IconToggle.h"
+#include "modules/scene/views/SceneOutlinerFilter.h"
 
 #include <array>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace editor
 {
 
 namespace ui
 {
+class CComboBox;
 struct TToolBoxDesc;
 } // namespace ui
 
 class CSceneDocument;
+class CSceneGraph;
 class CSceneViewState;
 class ISceneEditorPresenter;
 
@@ -30,7 +34,21 @@ private: // CWindow
 
   void OnGui() override;
 
+private: // CDockedWindow
+
+  void OnSearchChanged() override;
+
 private: // Implementation
+
+  void SetupTypeFilter();
+
+  void UpdateFilter(const std::shared_ptr<const CSceneDocument> & _Document);
+
+  bool MatchesFilter(const CSceneGraph & _Graph, const std::string & _Name) const;
+
+  void UpdateTypeItems(const CSceneDocument & _Document);
+
+  bool HasVisibleChildren(const CSceneDocument & _Document, const std::string & _Name) const;
 
   void DrawIsolationBar(const CSceneViewState & _ViewState);
 
@@ -70,6 +88,11 @@ private: // Attributes
   float                                  m_GutterX;
   ui::CIconToggle                        m_VisibilityToggle;
   ui::CIconToggle                        m_LockToggle;
+  ui::CComboBox &                        m_TypeCombo;
+  std::vector<std::string>               m_TypeIds;
+  std::string                            m_TypeId;
+  CSceneOutlinerFilter                   m_Filter;
+  std::weak_ptr<const CSceneDocument>    m_FilteredDocument;
 };
 
 } // namespace editor

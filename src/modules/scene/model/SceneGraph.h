@@ -5,6 +5,7 @@
 #include <OgreMatrix4.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -37,6 +38,8 @@ public: // Interface
 
   const CSceneNodeTypes & GetNodeTypes() const noexcept;
 
+
+  std::uint64_t GetRevision() const noexcept;
 
   std::size_t GetNodeCount() const noexcept;
 
@@ -104,6 +107,7 @@ private: // Attributes
   std::unordered_map<std::string, std::unique_ptr<CSceneNode>> m_Nodes;
   std::vector<std::string>                                     m_RootNodes;
   std::unordered_set<std::string>                              m_DirtyNodes;
+  std::uint64_t                                                m_Revision;
 };
 
 } // namespace editor

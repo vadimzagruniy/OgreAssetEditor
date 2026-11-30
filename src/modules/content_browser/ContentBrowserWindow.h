@@ -36,6 +36,10 @@ private: // CWindow
 
   void OnGui() override;
 
+private: // CDockedWindow
+
+  void OnSearchChanged() override;
+
 private: // Attributes
 
   std::shared_ptr<CContentBrowserController> m_Controller;

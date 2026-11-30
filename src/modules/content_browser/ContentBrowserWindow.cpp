@@ -35,7 +35,7 @@ CContentBrowserWindow::CContentBrowserWindow(const ui::TToolBoxDesc & _Desc, std
   m_CreateAssetView(std::make_unique<CCreateAssetView>(m_Controller, _WindowManager)),
   m_SplitRatio(0.4f)
 {
-  // Empty
+  EnableSearch("Filter");
 }
 
 CContentBrowserWindow::~CContentBrowserWindow() = default;
@@ -71,6 +71,15 @@ void CContentBrowserWindow::OnGui()
   m_DeleteConfirmationView->Draw();
   m_ReferencesView->Draw();
   m_CreateAssetView->Draw();
+}
+
+//
+// CDockedWindow
+//
+
+void CContentBrowserWindow::OnSearchChanged()
+{
+  m_Controller->SetFilter(GetSearchText());
 }
 
 } // namespace editor

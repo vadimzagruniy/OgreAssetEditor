@@ -29,7 +29,8 @@ int ResizeTextBuffer(ImGuiInputTextCallbackData * _Data)
 //
 
 CInputText::CInputText(std::string _Label):
-  CElementSetup(std::move(_Label))
+  CElementSetup(std::move(_Label)),
+  m_IsFocusPending(false)
 {
   // Empty
 }
@@ -51,6 +52,12 @@ float CInputText::CalcLabelExtent() const
 void CInputText::OnDraw(const ImVec2 & _Size)
 {
   ImGui::SetNextItemWidth(std::max(_Size.x - CalcLabelExtent(), 1.0f));
+
+  if (m_IsFocusPending)
+  {
+    ImGui::SetKeyboardFocusHere();
+    m_IsFocusPending = false;
+  }
 
   const bool IsChanged = ImGui::InputTextWithHint(GetLabel().c_str(), m_Hint.c_str(), m_Text.data(), m_Text.capacity() + 1,
                                                   ImGuiInputTextFlags_CallbackResize, ResizeTextBuffer, &m_Text);
@@ -78,6 +85,12 @@ CInputText & CInputText::SetHint(std::string _Hint)
 CInputText & CInputText::OnChanged(std::function<void(const std::string &)> _Callback)
 {
   m_ChangeCallback = std::move(_Callback);
+  return *this;
+}
+
+CInputText & CInputText::RequestFocus() noexcept
+{
+  m_IsFocusPending = true;
   return *this;
 }
 

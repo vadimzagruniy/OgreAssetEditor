@@ -35,7 +35,8 @@ std::string GetNameStem(const std::string & _Name)
 //
 
 CSceneGraph::CSceneGraph(std::shared_ptr<const CSceneNodeTypes> _NodeTypes):
-  m_NodeTypes(std::move(_NodeTypes))
+  m_NodeTypes(std::move(_NodeTypes)),
+  m_Revision(0)
 {
   // Empty
 }
@@ -49,6 +50,11 @@ CSceneGraph::~CSceneGraph() = default;
 const CSceneNodeTypes & CSceneGraph::GetNodeTypes() const noexcept
 {
   return *m_NodeTypes;
+}
+
+std::uint64_t CSceneGraph::GetRevision() const noexcept
+{
+  return m_Revision;
 }
 
 std::size_t CSceneGraph::GetNodeCount() const noexcept
@@ -364,6 +370,7 @@ std::unordered_set<std::string> CSceneGraph::TakeDirtyNodes()
 void CSceneGraph::MarkDirty(const std::string & _Name)
 {
   m_DirtyNodes.insert(_Name);
+  ++m_Revision;
 }
 
 std::unique_ptr<CSceneNode> CSceneGraph::CreateNode(const TSceneNodeSnapshot & _Snapshot, std::string & _Error) const

@@ -31,6 +31,8 @@ public: // Setup
 
   CInputText & OnChanged(std::function<void(const std::string &)> _Callback);
 
+  CInputText & RequestFocus() noexcept;
+
 public: // Interface
 
   const std::string & GetText() const noexcept;
@@ -40,6 +42,7 @@ private: // Attributes
   std::string                              m_Text;
   std::string                              m_Hint;
   std::function<void(const std::string &)> m_ChangeCallback;
+  bool                                     m_IsFocusPending;
 };
 
 } // namespace editor::ui

@@ -2,10 +2,12 @@
 #include "editor/assets/AssetPayload.h"
 #include "editor/ui/DragPayload.h"
 #include "editor/ui/DropPayload.h"
+#include "editor/ui/elements/ComboBox.h"
 #include "editor/ui/elements/ToggleGlyph.h"
 #include "editor/ui/ToolBoxDesc.h"
 #include "modules/scene/model/SceneGraph.h"
 #include "modules/scene/model/SceneNode.h"
+#include "modules/scene/model/SceneNodeTypes.h"
 #include "modules/scene/presenter/ISceneEditorPresenter.h"
 #include "modules/scene/SceneDocument.h"
 #include "modules/scene/SceneTemplatePayload.h"
@@ -34,7 +36,8 @@ constexpr ImGuiTreeNodeFlags NodeFlags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiT
 
 const ImVec4 ErrorColour(0.95f, 0.40f, 0.35f, 1.0f);
 
-constexpr float ToggleSpacing = 2.0f;
+constexpr float ToggleSpacing       = 2.0f;
+constexpr float TypeComboWidthScale = 7.0f;
 
 } // namespace
 
@@ -50,9 +53,15 @@ CSceneOutlinerWindow::CSceneOutlinerWindow(const ui::TToolBoxDesc & _Desc, std::
   m_IsRevealPending(false),
   m_GutterX(0.0f),
   m_VisibilityToggle("##Visibility", ui::EToggleGlyph::Eye),
-  m_LockToggle("##Lock", ui::EToggleGlyph::Lock)
+  m_LockToggle("##Lock", ui::EToggleGlyph::Lock),
+  m_TypeCombo(GetSearchBar().Add(ui::CComboBox("##Type"))),
+  m_TypeIds(),
+  m_TypeId(),
+  m_Filter(),
+  m_FilteredDocument()
 {
-  // Empty
+  EnableSearch("Search");
+  SetupTypeFilter();
 }
 
 //
@@ -73,6 +82,7 @@ void CSceneOutlinerWindow::OnGui()
   m_IsRevealPending = Selection != m_LastSelection;
   m_LastSelection   = Selection;
 
+  UpdateFilter(Document);
   DrawIsolationBar(*ViewState);
 
   m_GutterX = ImGui::GetCursorPosX();
@@ -83,6 +93,9 @@ void CSceneOutlinerWindow::OnGui()
 
   ImGui::Unindent(GetGutterWidth());
 
+  if (m_Filter.IsActive() && !HasVisibleChildren(*Document, {}))
+    ImGui::TextDisabled("No matching nodes");
+
   if (!m_RenameError.empty())
     ImGui::TextColored(ErrorColour, "%s", m_RenameError.c_str());
 
@@ -91,8 +104,87 @@ void CSceneOutlinerWindow::OnGui()
 }
 
 //
+// CDockedWindow
+//
+
+void CSceneOutlinerWindow::OnSearchChanged()
+{
+  m_Filter.Invalidate();
+}
+
+//
 // Implementation
 //
+
+void CSceneOutlinerWindow::SetupTypeFilter()
+{
+  m_TypeCombo.SetTooltip("Node type").OnSelected([this](std::size_t _TypeIndex)
+  {
+    m_TypeId = m_TypeIds[_TypeIndex];
+    m_Filter.Invalidate();
+  });
+}
+
+void CSceneOutlinerWindow::UpdateFilter(const std::shared_ptr<const CSceneDocument> & _Document)
+{
+  if (m_FilteredDocument.lock() != _Document)
+  {
+    m_FilteredDocument = _Document;
+    m_Filter.Invalidate();
+  }
+
+  UpdateTypeItems(*_Document);
+  m_TypeCombo.SetWidth(ImGui::GetFontSize() * TypeComboWidthScale);
+
+  const auto & Graph = _Document->GetGraph();
+
+  if (!IsSearchActive() && m_TypeId.empty())
+  {
+    m_Filter.Update(Graph, {});
+    return;
+  }
+
+  m_Filter.Update(Graph, [this, &Graph](const std::string & _Name)
+  {
+    return MatchesFilter(Graph, _Name);
+  });
+}
+
+bool CSceneOutlinerWindow::MatchesFilter(const CSceneGraph & _Graph, const std::string & _Name) const
+{
+  if (!m_TypeId.empty() && _Graph.GetNode(_Name).GetTypeId() != m_TypeId)
+    return false;
+
+  return MatchesSearch(_Name);
+}
+
+void CSceneOutlinerWindow::UpdateTypeItems(const CSceneDocument & _Document)
+{
+  if (!m_TypeIds.empty())
+    return;
+
+  std::vector<std::string> Labels{"All Types"};
+  m_TypeIds.emplace_back();
+
+  for (const auto & TypeInfo : _Document.GetGraph().GetNodeTypes().GetTypes())
+  {
+    Labels.push_back(TypeInfo.Label);
+    m_TypeIds.push_back(TypeInfo.TypeId);
+  }
+
+  m_TypeCombo.SetItems(std::move(Labels)).SetSelectedIndex(0);
+}
+
+bool CSceneOutlinerWindow::HasVisibleChildren(const CSceneDocument & _Document, const std::string & _Name) const
+{
+  const auto & Graph    = _Document.GetGraph();
+  const auto & Children = _Name.empty() ? Graph.GetRootNodes() : Graph.GetChildren(_Name);
+
+  return std::any_of(Children.begin(), Children.end(), [this](const std::string & _ChildName)
+  {
+    return m_Filter.IsVisible(_ChildName);
+  });
+}
 
 void CSceneOutlinerWindow::DrawIsolationBar(const CSceneViewState & _ViewState)
 {
@@ -110,10 +202,13 @@ void CSceneOutlinerWindow::DrawIsolationBar(const CSceneViewState & _ViewState)
 
 void CSceneOutlinerWindow::DrawNode(const CSceneDocument & _Document, const CSceneViewState & _ViewState, const std::string & _Name)
 {
+  if (!m_Filter.IsVisible(_Name))
+    return;
+
   const auto & Node = _Document.GetGraph().GetNode(_Name);
 
   ImGuiTreeNodeFlags Flags = NodeFlags;
-  if (Node.GetChildren().empty())
+  if (!HasVisibleChildren(_Document, _Name))
     Flags |= ImGuiTreeNodeFlags_Leaf;
 
   if (m_Presenter->GetSelection() == _Name)
@@ -121,20 +216,20 @@ void CSceneOutlinerWindow::DrawNode(const CSceneDocument & _Document, const CSce
 
   ImGui::PushID(_Name.c_str());
 
-  const bool IsSelectionInside = m_IsRevealPending && m_LastSelection != _Name && _Document.GetGraph().IsSameOrDescendant(m_LastSelection, _Name);
-  if (IsSelectionInside)
-    ImGui::SetNextItemOpen(true);
-
   DrawViewToggles(_Document, _ViewState, _Name);
 
-  const bool IsHiddenInView = _ViewState.IsHiddenInView(_Document.GetGraph(), _Name);
-  if (IsHiddenInView)
+  const bool IsSelectionInside = m_IsRevealPending && m_LastSelection != _Name && _Document.GetGraph().IsSameOrDescendant(m_LastSelection, _Name);
+  if (IsSelectionInside || m_Filter.IsActive())
+    ImGui::SetNextItemOpen(true);
+
+  const bool IsDimmed = _ViewState.IsHiddenInView(_Document.GetGraph(), _Name) || !m_Filter.IsMatch(_Name);
+  if (IsDimmed)
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 
   const bool IsRenaming = m_RenamingNode == _Name;
   const bool IsOpen     = ImGui::TreeNodeEx("##Node", Flags, "%s", IsRenaming ? "" : _Name.c_str());
 
-  if (IsHiddenInView)
+  if (IsDimmed)
     ImGui::PopStyleColor();
 
   if (m_IsRevealPending && m_LastSelection == _Name)
@@ -372,6 +467,9 @@ void CSceneOutlinerWindow::HandleShortcuts()
     return;
 
   const std::string Selection = m_Presenter->GetSelection();
+
+  if (ImGui::GetIO().WantTextInput)
+    return;
 
   if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_V))
     m_Presenter->PasteNode(Selection, false);

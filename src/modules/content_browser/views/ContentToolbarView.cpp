@@ -1,7 +1,6 @@
 #include "ContentToolbarView.h"
 #include "editor/assets/AssetFactoryInfo.h"
 #include "editor/ui/elements/Button.h"
-#include "editor/ui/elements/InputText.h"
 #include "modules/content_browser/presenter/IContentBrowserPresenter.h"
 
 #include <cstddef>
@@ -39,11 +38,6 @@ CContentToolbarView::CContentToolbarView(IContentBrowserPresenter & _Presenter):
   m_Layout.Add(ui::CButton("New Folder")).OnClick([this]
   {
     m_Presenter.CreateFolder();
-  });
-
-  m_Layout.Add(ui::CInputText("##Filter")).SetHint("Filter").SetWidth({ui::ESizeMode::Fill}).OnChanged([this](const std::string & _Filter)
-  {
-    m_Presenter.SetFilter(_Filter);
   });
 }
 
