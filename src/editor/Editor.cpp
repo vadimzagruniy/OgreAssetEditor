@@ -9,6 +9,7 @@
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModulesManager.h"
 #include "editor/settings/EditorSettings.h"
+#include "editor/settings/ProjectUserState.h"
 #include "editor/ui/dock_layout/DockLayoutBuilder.h"
 #include "editor/ui/dock_layout/DockLayoutDesc.h"
 #include "editor/ui/dock_layout/DockSlot.h"
@@ -39,6 +40,7 @@ CEditor::CEditor(std::filesystem::path _ProjectRoot):
   m_AssetDependencies(std::make_shared<CAssetDependencyIndex>(m_AssetDatabase, m_AssetTypes, m_Log)),
   m_AssetManager(std::make_shared<CAssetManager>(m_AssetTypes, m_AssetFactories, m_AssetDatabase, m_AssetDependencies, m_Log)),
   m_Settings(std::make_shared<CEditorSettings>()),
+  m_UserState(std::make_shared<CProjectUserState>()),
   m_SnapService(std::make_shared<CSnapService>(m_Settings)),
   m_WorkspaceManager(std::make_shared<CWorkspaceManager>(m_AssetTypes, m_Log)),
   m_WindowManager(std::make_shared<ui::CWindowManager>()),
@@ -65,6 +67,7 @@ CEditor::CEditor(std::filesystem::path _ProjectRoot):
   m_Services->Register(m_AssetDatabase);
   m_Services->Register(m_AssetDependencies);
   m_Services->Register(m_Settings);
+  m_Services->Register(m_UserState);
   m_Services->Register(m_SnapService);
 
   m_SnapService->Register(std::make_shared<CIncrementSnapProvider>(), 0);
@@ -92,6 +95,10 @@ bool CEditor::Initialize(std::string & _Error)
     return false;
   }
 
+  std::string UserStateError;
+  if (!m_UserState->Load(m_AssetManager->GetProjectRoot(), UserStateError))
+    m_Log->Write(core::ELogLevel::Warning, "Project user state is reset: " + UserStateError);
+
   if (!m_Modules->Startup(*m_Services, _Error))
   {
     m_Log->Write(core::ELogLevel::Error, _Error);
@@ -105,6 +112,10 @@ void CEditor::Shutdown() noexcept
 {
   m_WorkspaceManager->CloseAll();
   m_Modules->Shutdown();
+
+  std::string UserStateError;
+  if (!m_UserState->Save(UserStateError))
+    m_Log->Write(core::ELogLevel::Error, "Cannot save project user state: " + UserStateError);
 }
 
 void CEditor::Tick(float _DeltaTime)

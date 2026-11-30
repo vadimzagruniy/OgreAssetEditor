@@ -27,6 +27,7 @@ class CAssetManager;
 class CAssetTypeRegistry;
 class CEditorSettings;
 class CModulesManager;
+class CProjectUserState;
 class CSnapService;
 class CWorkspaceController;
 class CWorkspaceManager;
@@ -84,6 +85,7 @@ private: // Attributes
   std::shared_ptr<CAssetDependencyIndex> m_AssetDependencies;
   std::shared_ptr<CAssetManager>         m_AssetManager;
   std::shared_ptr<CEditorSettings>       m_Settings;
+  std::shared_ptr<CProjectUserState>     m_UserState;
   std::shared_ptr<CSnapService>          m_SnapService;
   std::shared_ptr<CWorkspaceManager>     m_WorkspaceManager;
   std::shared_ptr<ui::CWindowManager>    m_WindowManager;
