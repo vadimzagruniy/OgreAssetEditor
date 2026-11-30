@@ -69,6 +69,7 @@ bool CWorkspaceManager::OpenAsset(const TAssetRecord & _Asset)
   if (const auto OpenedIterator = m_IndexByPath.find(MakePathKey(_Asset.AbsolutePath)); OpenedIterator != m_IndexByPath.end())
   {
     SetActive(OpenedIterator->second);
+    m_OpenedSignal.Emit(_Asset);
     return true;
   }
 
@@ -85,9 +86,14 @@ bool CWorkspaceManager::OpenAsset(const TAssetRecord & _Asset)
   switch (AssetType->OpenAsset(_Asset, CAssetManager::ResourceGroup, Workspace, Error))
   {
     case EAssetOpenResult::OpenedInWorkspace:
-      return AddWorkspace(std::move(Workspace));
+      if (!AddWorkspace(std::move(Workspace)))
+        return false;
+
+      m_OpenedSignal.Emit(_Asset);
+      return true;
 
     case EAssetOpenResult::AttachedToWorkspace:
+      m_OpenedSignal.Emit(_Asset);
       return true;
 
     case EAssetOpenResult::Failed:
@@ -342,6 +348,11 @@ CWorkspaceManager::TActiveChangedSignal & CWorkspaceManager::GetActiveChangedSig
 CWorkspaceManager::TAttachedChangedSignal & CWorkspaceManager::GetAttachedChangedSignal() noexcept
 {
   return m_AttachedChangedSignal;
+}
+
+CWorkspaceManager::TOpenedSignal & CWorkspaceManager::GetOpenedSignal() noexcept
+{
+  return m_OpenedSignal;
 }
 
 //

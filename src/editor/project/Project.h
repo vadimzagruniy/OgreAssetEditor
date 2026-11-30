@@ -27,6 +27,8 @@ public: // Interface
 
   std::filesystem::path GetRootPath() const;
 
+  std::filesystem::path GetUserStatePath() const;
+
   const std::string & GetName() const noexcept;
 
   bool SetName(const std::string & _Name, std::string & _Error);

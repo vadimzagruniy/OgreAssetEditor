@@ -1,44 +1,16 @@
 #pragma once
 
-#include "editor/utils/Json.h"
-
-#include <nlohmann/json.hpp>
-
-#include <filesystem>
-#include <string>
+#include "editor/settings/UserStateFile.h"
 
 namespace editor
 {
 
-class CProjectUserState final
+class CProjectUserState final:
+  public CUserStateFile
 {
 public: // Constructor
 
   CProjectUserState();
-
-  CProjectUserState(const CProjectUserState &) = delete;
-
-  CProjectUserState & operator=(const CProjectUserState &) = delete;
-
-public: // Interface
-
-  bool Load(const std::filesystem::path & _ProjectFile, std::string & _Error);
-
-  bool Save(std::string & _Error);
-
-  TJson GetSection(const std::string & _Name) const;
-
-  void SetSection(const std::string & _Name, const TJson & _Section);
-
-private: // Implementation
-
-  bool ReadSections(const std::string & _Text, std::string & _Error);
-
-private: // Attributes
-
-  std::filesystem::path m_FilePath;
-  TJson                 m_Sections;
-  bool                  m_IsModified;
 };
 
 } // namespace editor

@@ -2,16 +2,20 @@
 #include "core/ActionQueue.h"
 #include "core/EditorService.h"
 #include "core/Log.h"
+#include "core/utils/PathUtils.h"
 #include "editor/assets/AssetDatabase.h"
 #include "editor/assets/AssetDependencyIndex.h"
 #include "editor/assets/AssetFactoryRegistry.h"
 #include "editor/assets/AssetManager.h"
+#include "editor/assets/AssetRecord.h"
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModulesManager.h"
 #include "editor/project/Project.h"
 #include "editor/project/ProjectSettingsWindow.h"
 #include "editor/settings/EditorSettings.h"
+#include "editor/settings/EditorUserState.h"
 #include "editor/settings/ProjectUserState.h"
+#include "editor/settings/RecentList.h"
 #include "editor/ui/dock_layout/DockLayoutBuilder.h"
 #include "editor/ui/dock_layout/DockLayoutDesc.h"
 #include "editor/ui/dock_layout/DockSlot.h"
@@ -19,6 +23,7 @@
 #include "editor/ui/WindowManager.h"
 #include "editor/viewport/snapping/IncrementSnapProvider.h"
 #include "editor/viewport/snapping/SnapService.h"
+#include "editor/workspaces/RecentAssets.h"
 #include "editor/workspaces/WorkspaceController.h"
 #include "editor/workspaces/WorkspaceManager.h"
 #include "editor/workspaces/WorkspaceSession.h"
@@ -35,8 +40,11 @@ namespace editor
 namespace
 {
 
-constexpr const char * SettingsFileName   = "EditorSettings.json";
-constexpr const char * SessionSectionName = "workspaces";
+constexpr const char * SettingsFileName          = "EditorSettings.json";
+constexpr const char * EditorStateFileName       = "EditorState.json";
+constexpr const char * SessionSectionName        = "workspaces";
+constexpr const char * RecentProjectsSectionName = "recentProjects";
+constexpr std::size_t  MaxRecentProjects         = 10;
 
 } // namespace
 
@@ -55,6 +63,7 @@ CEditor::CEditor(std::filesystem::path _ProjectPath):
   m_AssetManager(std::make_shared<CAssetManager>(m_AssetTypes, m_AssetFactories, m_AssetDatabase, m_AssetDependencies, m_Log)),
   m_Project(std::make_shared<CProject>()),
   m_Settings(std::make_shared<CEditorSettings>()),
+  m_EditorState(std::make_shared<CEditorUserState>()),
   m_UserState(std::make_shared<CProjectUserState>()),
   m_SnapService(std::make_shared<CSnapService>(m_Settings)),
   m_WorkspaceManager(std::make_shared<CWorkspaceManager>(m_AssetTypes, m_Log)),
@@ -62,6 +71,7 @@ CEditor::CEditor(std::filesystem::path _ProjectPath):
   m_WorkspaceController(std::make_shared<CWorkspaceController>(m_WorkspaceManager, m_WindowManager, m_Log)),
   m_WorkspaceWindow(std::make_unique<CWorkspaceWindow>(*m_WorkspaceManager, *m_WorkspaceController)),
   m_WorkspaceSession(std::make_unique<CWorkspaceSession>(m_WorkspaceManager, m_AssetDatabase)),
+  m_RecentAssets(std::make_unique<CRecentAssets>(m_WorkspaceManager, m_AssetDatabase, m_UserState)),
   m_Services(std::make_unique<core::CEditorService>()),
   m_Modules(std::make_unique<CModulesManager>()),
   m_IsLayoutChecked(false),
@@ -83,6 +93,7 @@ CEditor::CEditor(std::filesystem::path _ProjectPath):
   m_Services->Register(m_AssetDatabase);
   m_Services->Register(m_AssetDependencies);
   m_Services->Register(m_Settings);
+  m_Services->Register(m_EditorState);
   m_Services->Register(m_UserState);
   m_Services->Register(m_SnapService);
 
@@ -114,11 +125,14 @@ bool CEditor::Initialize(std::string & _Error)
     return false;
   }
 
-  LoadSettings();
+  LoadUserFiles();
+  RememberProject();
 
   std::string UserStateError;
-  if (!m_UserState->Load(m_Project->GetFilePath(), UserStateError))
+  if (!m_UserState->Load(m_Project->GetUserStatePath(), UserStateError))
     m_Log->Write(core::ELogLevel::Warning, "Project user state is reset: " + UserStateError);
+
+  m_RecentAssets->Load();
 
   if (!m_Modules->Startup(*m_Services, _Error))
   {
@@ -140,7 +154,7 @@ void CEditor::Shutdown() noexcept
   if (!m_UserState->Save(UserStateError))
     m_Log->Write(core::ELogLevel::Error, "Cannot save project user state: " + UserStateError);
 
-  SaveSettings();
+  SaveUserFiles();
 }
 
 void CEditor::Tick(float _DeltaTime)
@@ -214,26 +228,41 @@ bool CEditor::OpenProject(std::string & _Error)
   return true;
 }
 
-void CEditor::LoadSettings()
+void CEditor::LoadUserFiles()
 {
-  std::filesystem::path SettingsFolder;
+  std::filesystem::path UserFolder;
   std::string           Error;
 
-  if (!platform::FindUserSettingsFolder(SettingsFolder, Error))
+  if (!platform::FindUserSettingsFolder(UserFolder, Error))
   {
-    m_Log->Write(core::ELogLevel::Warning, "Editor settings are not saved: " + Error);
+    m_Log->Write(core::ELogLevel::Warning, "Editor settings and state are not saved: " + Error);
     return;
   }
 
-  if (!m_Settings->Load(SettingsFolder / SettingsFileName, Error))
+  if (!m_Settings->Load(UserFolder / SettingsFileName, Error))
     m_Log->Write(core::ELogLevel::Warning, "Editor settings are reset: " + Error);
+
+  if (!m_EditorState->Load(UserFolder / EditorStateFileName, Error))
+    m_Log->Write(core::ELogLevel::Warning, "Editor state is reset: " + Error);
 }
 
-void CEditor::SaveSettings() noexcept
+void CEditor::SaveUserFiles() noexcept
 {
   std::string Error;
   if (!m_Settings->Save(Error))
     m_Log->Write(core::ELogLevel::Error, "Cannot save editor settings: " + Error);
+
+  if (!m_EditorState->Save(Error))
+    m_Log->Write(core::ELogLevel::Error, "Cannot save editor state: " + Error);
+}
+
+void CEditor::RememberProject()
+{
+  CRecentList RecentProjects(MaxRecentProjects);
+  RecentProjects.Read(m_EditorState->GetSection(RecentProjectsSectionName));
+  RecentProjects.Add(core::PathToUtf8(m_Project->GetFilePath()));
+
+  m_EditorState->SetSection(RecentProjectsSectionName, RecentProjects.Write());
 }
 
 void CEditor::RestoreSession()
@@ -242,7 +271,10 @@ void CEditor::RestoreSession()
     return;
 
   m_IsSessionRestorePending = false;
+
+  m_RecentAssets->SetRecording(false);
   m_WorkspaceSession->Restore(m_UserState->GetSection(SessionSectionName));
+  m_RecentAssets->SetRecording(true);
 }
 
 void CEditor::SaveSession()
@@ -258,6 +290,10 @@ void CEditor::DrawMainMenu()
 
   if (ImGui::BeginMenu("File"))
   {
+    DrawRecentMenu();
+
+    ImGui::Separator();
+
     if (ImGui::MenuItem("Save", "Ctrl+S", false, m_WorkspaceController->CanSaveActive()))
       m_WorkspaceController->SaveActive();
 
@@ -290,6 +326,24 @@ void CEditor::DrawMainMenu()
   }
 
   ImGui::EndMainMenuBar();
+}
+
+void CEditor::DrawRecentMenu()
+{
+  const auto Records = m_RecentAssets->GetRecords();
+
+  if (!ImGui::BeginMenu("Open Recent", !Records.empty()))
+    return;
+
+  for (const auto & Record : Records)
+  {
+    if (ImGui::MenuItem(core::PathToUtf8(Record.RelativePath.filename()).c_str()))
+      m_WorkspaceManager->OpenAsset(Record);
+
+    ImGui::SetItemTooltip("%s", core::PathToUtf8(Record.RelativePath).c_str());
+  }
+
+  ImGui::EndMenu();
 }
 
 void CEditor::DrawEditMenu()

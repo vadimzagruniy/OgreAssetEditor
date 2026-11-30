@@ -16,7 +16,8 @@ namespace editor
 namespace
 {
 
-constexpr std::int64_t FileVersion = 1;
+constexpr std::int64_t FileVersion       = 1;
+constexpr const char * UserStateExtension = ".user";
 
 } // namespace
 
@@ -69,6 +70,11 @@ const std::filesystem::path & CProject::GetFilePath() const noexcept
 std::filesystem::path CProject::GetRootPath() const
 {
   return m_FilePath.parent_path();
+}
+
+std::filesystem::path CProject::GetUserStatePath() const
+{
+  return std::filesystem::path(m_FilePath).replace_extension(UserStateExtension);
 }
 
 const std::string & CProject::GetName() const noexcept

@@ -31,6 +31,7 @@ public: // Types
 
   using TActiveChangedSignal   = core::CSignal<>;
   using TAttachedChangedSignal = core::CSignal<>;
+  using TOpenedSignal          = core::CSignal<const TAssetRecord &>;
 
 public: // Constructor/Destructor
 
@@ -89,6 +90,8 @@ public: // Signals
 
   TAttachedChangedSignal & GetAttachedChangedSignal() noexcept;
 
+  TOpenedSignal & GetOpenedSignal() noexcept;
+
 private: // Implementation
 
   std::optional<std::size_t> FindWorkspaceIf(const std::function<bool(const CEditorWorkspace &)> & _Predicate) const;
@@ -107,6 +110,7 @@ private: // Attributes
   bool                                           m_HasActive;
   TActiveChangedSignal                           m_ActiveChangedSignal;
   TAttachedChangedSignal                         m_AttachedChangedSignal;
+  TOpenedSignal                                  m_OpenedSignal;
 };
 
 //

@@ -26,9 +26,11 @@ class CAssetFactoryRegistry;
 class CAssetManager;
 class CAssetTypeRegistry;
 class CEditorSettings;
+class CEditorUserState;
 class CModulesManager;
 class CProject;
 class CProjectUserState;
+class CRecentAssets;
 class CSnapService;
 class CWorkspaceController;
 class CWorkspaceManager;
@@ -69,15 +71,19 @@ private: // Implementation
 
   bool OpenProject(std::string & _Error);
 
-  void LoadSettings();
+  void LoadUserFiles();
 
-  void SaveSettings() noexcept;
+  void SaveUserFiles() noexcept;
+
+  void RememberProject();
 
   void RestoreSession();
 
   void SaveSession();
 
   void DrawMainMenu();
+
+  void DrawRecentMenu();
 
   void DrawEditMenu();
 
@@ -101,6 +107,7 @@ private: // Attributes
   std::shared_ptr<CAssetManager>         m_AssetManager;
   std::shared_ptr<CProject>              m_Project;
   std::shared_ptr<CEditorSettings>       m_Settings;
+  std::shared_ptr<CEditorUserState>      m_EditorState;
   std::shared_ptr<CProjectUserState>     m_UserState;
   std::shared_ptr<CSnapService>          m_SnapService;
   std::shared_ptr<CWorkspaceManager>     m_WorkspaceManager;
@@ -108,6 +115,7 @@ private: // Attributes
   std::shared_ptr<CWorkspaceController>  m_WorkspaceController;
   std::unique_ptr<CWorkspaceWindow>      m_WorkspaceWindow;
   std::unique_ptr<CWorkspaceSession>     m_WorkspaceSession;
+  std::unique_ptr<CRecentAssets>         m_RecentAssets;
   std::unique_ptr<core::CEditorService>  m_Services;
   std::unique_ptr<CModulesManager>       m_Modules;
   std::function<void()>                  m_QuitCallback;
