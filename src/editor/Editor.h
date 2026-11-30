@@ -68,6 +68,10 @@ private: // Implementation
 
   bool OpenProject(std::string & _Error);
 
+  void LoadSettings();
+
+  void SaveSettings() noexcept;
+
   void DrawMainMenu();
 
   void DrawEditMenu();

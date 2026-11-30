@@ -5,12 +5,15 @@
 
 #include <windows.h>
 #include <shellapi.h>
+#include <shlobj.h>
 
 namespace editor::platform
 {
 
 namespace
 {
+
+const wchar_t * const SettingsFolderName = L"OgreAssetEditor";
 
 bool RunShell(const wchar_t * _File, const wchar_t * _Parameters)
 {
@@ -47,6 +50,21 @@ bool OpenWithDefaultApp(const std::filesystem::path & _Path, std::string & _Erro
 void CopyTextToClipboard(const std::string & _Text)
 {
   ImGui::SetClipboardText(_Text.c_str());
+}
+
+bool FindUserSettingsFolder(std::filesystem::path & _Folder, std::string & _Error)
+{
+  PWSTR      FolderText = nullptr;
+  const auto Result     = SHGetKnownFolderPath(FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, nullptr, &FolderText);
+
+  if (SUCCEEDED(Result))
+    _Folder = std::filesystem::path(FolderText) / SettingsFolderName;
+  else
+    _Error = "Could not find the user application data folder.";
+
+  CoTaskMemFree(FolderText);
+
+  return SUCCEEDED(Result);
 }
 
 } // namespace editor::platform

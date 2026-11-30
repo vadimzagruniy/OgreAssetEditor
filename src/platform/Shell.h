@@ -12,4 +12,6 @@ bool OpenWithDefaultApp(const std::filesystem::path & _Path, std::string & _Erro
 
 void CopyTextToClipboard(const std::string & _Text);
 
+bool FindUserSettingsFolder(std::filesystem::path & _Folder, std::string & _Error);
+
 } // namespace editor::platform

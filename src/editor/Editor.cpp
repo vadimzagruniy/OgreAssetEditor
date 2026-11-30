@@ -20,6 +20,7 @@
 #include "editor/workspaces/WorkspaceController.h"
 #include "editor/workspaces/WorkspaceManager.h"
 #include "editor/workspaces/WorkspaceWindow.h"
+#include "platform/Shell.h"
 
 #include <imgui.h>
 
@@ -27,6 +28,13 @@
 
 namespace editor
 {
+
+namespace
+{
+
+constexpr const char * SettingsFileName = "EditorSettings.json";
+
+} // namespace
 
 //
 // Constructor/Destructor
@@ -96,6 +104,8 @@ bool CEditor::Initialize(std::string & _Error)
     return false;
   }
 
+  LoadSettings();
+
   std::string UserStateError;
   if (!m_UserState->Load(m_Project->GetFilePath(), UserStateError))
     m_Log->Write(core::ELogLevel::Warning, "Project user state is reset: " + UserStateError);
@@ -117,6 +127,8 @@ void CEditor::Shutdown() noexcept
   std::string UserStateError;
   if (!m_UserState->Save(UserStateError))
     m_Log->Write(core::ELogLevel::Error, "Cannot save project user state: " + UserStateError);
+
+  SaveSettings();
 }
 
 void CEditor::Tick(float _DeltaTime)
@@ -186,6 +198,28 @@ bool CEditor::OpenProject(std::string & _Error)
   }
 
   return true;
+}
+
+void CEditor::LoadSettings()
+{
+  std::filesystem::path SettingsFolder;
+  std::string           Error;
+
+  if (!platform::FindUserSettingsFolder(SettingsFolder, Error))
+  {
+    m_Log->Write(core::ELogLevel::Warning, "Editor settings are not saved: " + Error);
+    return;
+  }
+
+  if (!m_Settings->Load(SettingsFolder / SettingsFileName, Error))
+    m_Log->Write(core::ELogLevel::Warning, "Editor settings are reset: " + Error);
+}
+
+void CEditor::SaveSettings() noexcept
+{
+  std::string Error;
+  if (!m_Settings->Save(Error))
+    m_Log->Write(core::ELogLevel::Error, "Cannot save editor settings: " + Error);
 }
 
 void CEditor::DrawMainMenu()
