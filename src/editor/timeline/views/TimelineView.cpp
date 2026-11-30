@@ -147,6 +147,7 @@ CTimelineView::CTimelineView():
   m_LanesLeft(0.0f),
   m_LanesRight(0.0f),
   m_LanesTop(0.0f),
+  m_LastLanesWidth(0.0f),
   m_IsRenameFocusPending(false),
   m_IsSnapping(true),
   m_IsFitPending(true),
@@ -453,11 +454,13 @@ void CTimelineView::DrawRulerRow(const CTimeline & _Timeline, ITimelinePresenter
   m_LanesRight = Max.x;
   m_LanesTop   = Min.y;
 
-  if (m_IsFitPending)
+  if (m_IsFitPending && Width == m_LastLanesWidth)
   {
     m_Range.Fit(_Timeline.GetDuration(), Width);
     m_IsFitPending = false;
   }
+
+  m_LastLanesWidth = Width;
 
   ImGui::InvisibleButton("##Ruler", ImVec2(Width, RowHeight));
   HandleRulerMouse(_Timeline, _Presenter, Min);

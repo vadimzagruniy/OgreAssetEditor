@@ -139,6 +139,7 @@ private: // Attributes
   float                        m_LanesLeft;
   float                        m_LanesRight;
   float                        m_LanesTop;
+  float                        m_LastLanesWidth;
   bool                         m_IsRenameFocusPending;
   bool                         m_IsSnapping;
   bool                         m_IsFitPending;
