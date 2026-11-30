@@ -8,6 +8,7 @@ namespace editor
 {
 
 class CAssetDatabase;
+class CEditorWorkspace;
 class CWorkspaceManager;
 
 class CWorkspaceSession final
@@ -24,7 +25,11 @@ public: // Interface
 
 private: // Implementation
 
-  void OpenAsset(const TJson & _AssetId);
+  static TJson CaptureWorkspace(const CEditorWorkspace & _Workspace);
+
+  void RestoreWorkspace(const TJson & _Workspace);
+
+  bool OpenAsset(const TJson & _AssetId);
 
   void ActivateAsset(const TJson & _AssetId);
 
