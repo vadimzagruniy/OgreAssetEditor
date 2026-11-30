@@ -21,6 +21,7 @@
 #include "editor/viewport/snapping/SnapService.h"
 #include "editor/workspaces/WorkspaceController.h"
 #include "editor/workspaces/WorkspaceManager.h"
+#include "editor/workspaces/WorkspaceSession.h"
 #include "editor/workspaces/WorkspaceWindow.h"
 #include "platform/Shell.h"
 
@@ -34,7 +35,8 @@ namespace editor
 namespace
 {
 
-constexpr const char * SettingsFileName = "EditorSettings.json";
+constexpr const char * SettingsFileName   = "EditorSettings.json";
+constexpr const char * SessionSectionName = "workspaces";
 
 } // namespace
 
@@ -59,10 +61,12 @@ CEditor::CEditor(std::filesystem::path _ProjectPath):
   m_WindowManager(std::make_shared<ui::CWindowManager>()),
   m_WorkspaceController(std::make_shared<CWorkspaceController>(m_WorkspaceManager, m_WindowManager, m_Log)),
   m_WorkspaceWindow(std::make_unique<CWorkspaceWindow>(*m_WorkspaceManager, *m_WorkspaceController)),
+  m_WorkspaceSession(std::make_unique<CWorkspaceSession>(m_WorkspaceManager, m_AssetDatabase)),
   m_Services(std::make_unique<core::CEditorService>()),
   m_Modules(std::make_unique<CModulesManager>()),
   m_IsLayoutChecked(false),
-  m_ResetLayoutRequested(false)
+  m_ResetLayoutRequested(false),
+  m_IsSessionRestorePending(true)
 {
   m_AssetManager->GetRemovedSignal().Connect([this](const std::filesystem::path & _Path)
   {
@@ -127,6 +131,8 @@ bool CEditor::Initialize(std::string & _Error)
 
 void CEditor::Shutdown() noexcept
 {
+  SaveSession();
+
   m_WorkspaceManager->CloseAll();
   m_Modules->Shutdown();
 
@@ -139,6 +145,8 @@ void CEditor::Shutdown() noexcept
 
 void CEditor::Tick(float _DeltaTime)
 {
+  RestoreSession();
+
   m_Modules->Tick(_DeltaTime);
   m_WorkspaceManager->Tick(_DeltaTime);
 }
@@ -226,6 +234,21 @@ void CEditor::SaveSettings() noexcept
   std::string Error;
   if (!m_Settings->Save(Error))
     m_Log->Write(core::ELogLevel::Error, "Cannot save editor settings: " + Error);
+}
+
+void CEditor::RestoreSession()
+{
+  if (!m_IsSessionRestorePending)
+    return;
+
+  m_IsSessionRestorePending = false;
+  m_WorkspaceSession->Restore(m_UserState->GetSection(SessionSectionName));
+}
+
+void CEditor::SaveSession()
+{
+  if (!m_IsSessionRestorePending)
+    m_UserState->SetSection(SessionSectionName, m_WorkspaceSession->Capture());
 }
 
 void CEditor::DrawMainMenu()

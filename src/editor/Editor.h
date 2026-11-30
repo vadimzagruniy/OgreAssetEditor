@@ -32,6 +32,7 @@ class CProjectUserState;
 class CSnapService;
 class CWorkspaceController;
 class CWorkspaceManager;
+class CWorkspaceSession;
 class CWorkspaceWindow;
 
 class CEditor
@@ -72,6 +73,10 @@ private: // Implementation
 
   void SaveSettings() noexcept;
 
+  void RestoreSession();
+
+  void SaveSession();
+
   void DrawMainMenu();
 
   void DrawEditMenu();
@@ -102,11 +107,13 @@ private: // Attributes
   std::shared_ptr<ui::CWindowManager>    m_WindowManager;
   std::shared_ptr<CWorkspaceController>  m_WorkspaceController;
   std::unique_ptr<CWorkspaceWindow>      m_WorkspaceWindow;
+  std::unique_ptr<CWorkspaceSession>     m_WorkspaceSession;
   std::unique_ptr<core::CEditorService>  m_Services;
   std::unique_ptr<CModulesManager>       m_Modules;
   std::function<void()>                  m_QuitCallback;
   bool                                   m_IsLayoutChecked;
   bool                                   m_ResetLayoutRequested;
+  bool                                   m_IsSessionRestorePending;
 };
 
 } // namespace editor
