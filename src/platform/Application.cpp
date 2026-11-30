@@ -40,9 +40,9 @@ constexpr uint32_t DefaultWindowHeight = 900;
 // Constructor/Destructor
 //
 
-CApplication::CApplication(std::filesystem::path _ProjectRoot):
+CApplication::CApplication(std::filesystem::path _ProjectPath):
   OgreBites::ApplicationContext("Ogre Resource Editor"),
-  m_Editor(std::make_unique<CEditor>(std::move(_ProjectRoot)))
+  m_Editor(std::make_unique<CEditor>(std::move(_ProjectPath)))
 {
   m_Editor->SetQuitCallback([this]
   {

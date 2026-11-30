@@ -22,7 +22,7 @@ public: // Constructor
 
 public: // Interface
 
-  bool Load(const std::filesystem::path & _ProjectRoot, std::string & _Error);
+  bool Load(const std::filesystem::path & _ProjectFile, std::string & _Error);
 
   bool Save(std::string & _Error);
 
@@ -31,8 +31,6 @@ public: // Interface
   void SetSection(const std::string & _Name, const TJson & _Section);
 
 private: // Implementation
-
-  static std::filesystem::path MakeFilePath(const std::filesystem::path & _ProjectRoot);
 
   bool ReadSections(const std::string & _Text, std::string & _Error);
 

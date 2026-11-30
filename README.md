@@ -81,8 +81,8 @@ Already cloned without `--recursive`? Run `git submodule update --init`.
 The first configure builds OGRE and its dependencies (SDL2, pugixml), which takes a while.
 The solution is generated at `build/vs2022-x64/OgreAssetEditor.sln`.
 
-Run `OgreResourceEditor.exe` with a project directory as an argument; without one it opens `sample_project`.
-A project is any directory that contains an `Assets` folder.
+Run `OgreResourceEditor.exe` with a project directory or a `.oproject` file as an argument; without one it opens `sample_project`.
+A project directory contains one `<Name>.oproject` file and an `Assets` folder; per-user editor state is kept beside it in `<Name>.user`, which is not committed.
 The sample project includes `ogrehead.mesh` with its material and textures from the OGRE samples and a test scene.
 
 ## Architecture

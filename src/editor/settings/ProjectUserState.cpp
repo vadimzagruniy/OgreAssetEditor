@@ -32,9 +32,9 @@ CProjectUserState::CProjectUserState():
 // Interface
 //
 
-bool CProjectUserState::Load(const std::filesystem::path & _ProjectRoot, std::string & _Error)
+bool CProjectUserState::Load(const std::filesystem::path & _ProjectFile, std::string & _Error)
 {
-  m_FilePath   = MakeFilePath(_ProjectRoot);
+  m_FilePath   = std::filesystem::path(_ProjectFile).replace_extension(FileExtension);
   m_Sections   = TJson::object();
   m_IsModified = false;
 
@@ -97,16 +97,6 @@ void CProjectUserState::SetSection(const std::string & _Name, const TJson & _Sec
 //
 // Implementation
 //
-
-std::filesystem::path CProjectUserState::MakeFilePath(const std::filesystem::path & _ProjectRoot)
-{
-  const auto Root = _ProjectRoot.has_filename() ? _ProjectRoot : _ProjectRoot.parent_path();
-
-  auto FileName = Root.filename();
-  FileName += FileExtension;
-
-  return Root / FileName;
-}
 
 bool CProjectUserState::ReadSections(const std::string & _Text, std::string & _Error)
 {

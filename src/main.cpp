@@ -8,9 +8,9 @@
 
 int main(int _Argc, char ** _Argv)
 {
-  const auto ProjectRoot = _Argc > 1 ? std::filesystem::path(_Argv[1]) : std::filesystem::current_path() / "sample_project";
+  const auto ProjectPath = _Argc > 1 ? std::filesystem::path(_Argv[1]) : std::filesystem::current_path() / "sample_project";
 
-  editor::platform::CApplication Application(ProjectRoot);
+  editor::platform::CApplication Application(ProjectPath);
   std::string                    Error;
 
   if (!Application.Initialize(Error))

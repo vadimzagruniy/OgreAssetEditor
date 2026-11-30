@@ -8,6 +8,7 @@
 #include "editor/assets/AssetManager.h"
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModulesManager.h"
+#include "editor/project/Project.h"
 #include "editor/settings/EditorSettings.h"
 #include "editor/settings/ProjectUserState.h"
 #include "editor/ui/dock_layout/DockLayoutBuilder.h"
@@ -31,7 +32,8 @@ namespace editor
 // Constructor/Destructor
 //
 
-CEditor::CEditor(std::filesystem::path _ProjectRoot):
+CEditor::CEditor(std::filesystem::path _ProjectPath):
+  m_ProjectPath(std::move(_ProjectPath)),
   m_Log(std::make_shared<core::CLog>()),
   m_ActionQueue(std::make_shared<core::CActionQueue>()),
   m_AssetTypes(std::make_shared<CAssetTypeRegistry>()),
@@ -39,6 +41,7 @@ CEditor::CEditor(std::filesystem::path _ProjectRoot):
   m_AssetDatabase(std::make_shared<CAssetDatabase>()),
   m_AssetDependencies(std::make_shared<CAssetDependencyIndex>(m_AssetDatabase, m_AssetTypes, m_Log)),
   m_AssetManager(std::make_shared<CAssetManager>(m_AssetTypes, m_AssetFactories, m_AssetDatabase, m_AssetDependencies, m_Log)),
+  m_Project(std::make_shared<CProject>()),
   m_Settings(std::make_shared<CEditorSettings>()),
   m_UserState(std::make_shared<CProjectUserState>()),
   m_SnapService(std::make_shared<CSnapService>(m_Settings)),
@@ -51,8 +54,6 @@ CEditor::CEditor(std::filesystem::path _ProjectRoot):
   m_IsLayoutChecked(false),
   m_ResetLayoutRequested(false)
 {
-  m_AssetManager->OpenProject(_ProjectRoot);
-
   m_AssetManager->GetRemovedSignal().Connect([this](const std::filesystem::path & _Path)
   {
     m_WorkspaceManager->CloseAssets(_Path);
@@ -63,6 +64,7 @@ CEditor::CEditor(std::filesystem::path _ProjectRoot):
     m_WorkspaceManager->RelocateAssets(_OldPath, _NewPath, m_AssetManager->GetAssetsRoot());
   });
 
+  m_Services->Register(m_Project);
   m_Services->Register(m_AssetManager);
   m_Services->Register(m_AssetDatabase);
   m_Services->Register(m_AssetDependencies);
@@ -88,15 +90,14 @@ CEditor::~CEditor() = default;
 
 bool CEditor::Initialize(std::string & _Error)
 {
-  if (!m_AssetManager->GetLastError().empty())
+  if (!OpenProject(_Error))
   {
-    _Error = m_AssetManager->GetLastError();
     m_Log->Write(core::ELogLevel::Error, _Error);
     return false;
   }
 
   std::string UserStateError;
-  if (!m_UserState->Load(m_AssetManager->GetProjectRoot(), UserStateError))
+  if (!m_UserState->Load(m_Project->GetFilePath(), UserStateError))
     m_Log->Write(core::ELogLevel::Warning, "Project user state is reset: " + UserStateError);
 
   if (!m_Modules->Startup(*m_Services, _Error))
@@ -172,6 +173,20 @@ std::shared_ptr<core::CLog> CEditor::GetLog() const noexcept
 //
 // Implementation
 //
+
+bool CEditor::OpenProject(std::string & _Error)
+{
+  if (!m_Project->Open(m_ProjectPath, _Error))
+    return false;
+
+  if (!m_AssetManager->OpenProject(m_Project->GetRootPath()))
+  {
+    _Error = m_AssetManager->GetLastError();
+    return false;
+  }
+
+  return true;
+}
 
 void CEditor::DrawMainMenu()
 {

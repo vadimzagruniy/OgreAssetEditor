@@ -27,6 +27,7 @@ class CAssetManager;
 class CAssetTypeRegistry;
 class CEditorSettings;
 class CModulesManager;
+class CProject;
 class CProjectUserState;
 class CSnapService;
 class CWorkspaceController;
@@ -37,7 +38,7 @@ class CEditor
 {
 public: // Constructor/Destructor
 
-  explicit CEditor(std::filesystem::path _ProjectRoot);
+  explicit CEditor(std::filesystem::path _ProjectPath);
 
   ~CEditor();
 
@@ -65,6 +66,8 @@ public: // Services
 
 private: // Implementation
 
+  bool OpenProject(std::string & _Error);
+
   void DrawMainMenu();
 
   void DrawEditMenu();
@@ -77,6 +80,7 @@ private: // Implementation
 
 private: // Attributes
 
+  std::filesystem::path                  m_ProjectPath;
   std::shared_ptr<core::CLog>            m_Log;
   std::shared_ptr<core::CActionQueue>    m_ActionQueue;
   std::shared_ptr<CAssetTypeRegistry>    m_AssetTypes;
@@ -84,6 +88,7 @@ private: // Attributes
   std::shared_ptr<CAssetDatabase>        m_AssetDatabase;
   std::shared_ptr<CAssetDependencyIndex> m_AssetDependencies;
   std::shared_ptr<CAssetManager>         m_AssetManager;
+  std::shared_ptr<CProject>              m_Project;
   std::shared_ptr<CEditorSettings>       m_Settings;
   std::shared_ptr<CProjectUserState>     m_UserState;
   std::shared_ptr<CSnapService>          m_SnapService;

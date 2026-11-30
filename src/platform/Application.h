@@ -24,7 +24,7 @@ class CApplication final:
 {
 public: // Constructor/Destructor
 
-  explicit CApplication(std::filesystem::path _ProjectRoot);
+  explicit CApplication(std::filesystem::path _ProjectPath);
 
   ~CApplication() override;
 
