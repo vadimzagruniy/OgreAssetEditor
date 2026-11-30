@@ -54,7 +54,7 @@ bool CContentBrowserModule::Startup(core::CEditorService & _Services, std::strin
   const ui::TToolBoxDesc Desc{GetInfo().Name, "Content", true, ui::EDockSlot::Left, 0, true};
   m_WindowManager->RegisterToolBox(Desc, std::make_shared<CContentBrowserWindow>(Desc, std::move(Controller), *m_WindowManager));
 
-  const ui::TToolBoxDesc MissingDesc{GetInfo().Name, "Missing References", false, ui::EDockSlot::Bottom, 1};
+  const ui::TToolBoxDesc MissingDesc{GetInfo().Name, "Missing References", false, ui::EDockSlot::Bottom, 2};
   m_WindowManager->RegisterToolBox(MissingDesc, std::make_shared<CMissingReferencesWindow>(MissingDesc, std::move(AssetManager), std::move(AssetDatabase), std::move(Dependencies), std::move(WorkspaceManager), std::move(ActionQueue), std::move(EditorLog), *m_WindowManager));
 
   return true;

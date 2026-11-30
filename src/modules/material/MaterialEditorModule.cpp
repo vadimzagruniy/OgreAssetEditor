@@ -39,7 +39,7 @@ bool CMaterialEditorModule::Startup(core::CEditorService & _Services, std::strin
 
   auto Controller = std::make_shared<CMaterialEditorController>(std::move(ActionQueue));
 
-  const ui::TToolBoxDesc OutlineDesc{GetInfo().Name, "Material Outline", false, ui::EDockSlot::LeftBottom, 0};
+  const ui::TToolBoxDesc OutlineDesc{GetInfo().Name, "Material Outline", false, ui::EDockSlot::LeftBottom, 1};
   m_WindowManager->RegisterToolBox(OutlineDesc, std::make_shared<CMaterialOutlineWindow>(OutlineDesc, Controller));
 
   AssetTypes->Register(std::make_shared<CMaterialAssetType>(std::move(Controller)));

@@ -85,7 +85,7 @@ CEditor::CEditor(std::filesystem::path _ProjectPath):
   m_SnapService->Register(std::make_shared<CIncrementSnapProvider>(), 0);
 
   const ui::TToolBoxDesc ProjectSettingsDesc{"Editor", "Project Settings", false, ui::EDockSlot::Right, 1};
-  m_WindowManager->RegisterToolBox(ProjectSettingsDesc, std::make_shared<CProjectSettingsWindow>(m_Project, m_Log));
+  m_WindowManager->RegisterToolBox(ProjectSettingsDesc, std::make_shared<CProjectSettingsWindow>(ProjectSettingsDesc, m_Project, m_Log));
 
   m_Services->Register(m_AssetTypes);
   m_Services->Register(m_AssetFactories);

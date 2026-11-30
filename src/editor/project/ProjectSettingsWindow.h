@@ -15,6 +15,11 @@ namespace core
 class CLog;
 } // namespace core
 
+namespace ui
+{
+struct TToolBoxDesc;
+} // namespace ui
+
 class CProject;
 
 class CProjectSettingsWindow final:
@@ -22,7 +27,7 @@ class CProjectSettingsWindow final:
 {
 public: // Constructor
 
-  CProjectSettingsWindow(std::shared_ptr<CProject> _Project, std::shared_ptr<core::CLog> _Log);
+  CProjectSettingsWindow(const ui::TToolBoxDesc & _Desc, std::shared_ptr<CProject> _Project, std::shared_ptr<core::CLog> _Log);
 
 private: // CWindow
 

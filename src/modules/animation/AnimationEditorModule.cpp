@@ -45,7 +45,7 @@ bool CAnimationEditorModule::Startup(core::CEditorService & _Services, std::stri
 
   m_WindowManager = std::move(WindowManager);
 
-  const ui::TToolBoxDesc TimelineDesc{GetInfo().Name, "Timeline", false, ui::EDockSlot::Bottom, 0};
+  const ui::TToolBoxDesc TimelineDesc{GetInfo().Name, "Timeline", false, ui::EDockSlot::Bottom, 1};
   auto                   TimelineWindow = std::make_shared<CAnimationTimelineWindow>(TimelineDesc, WorkspaceManager, m_WindowManager, std::move(AssetDatabase), ActionQueue);
 
   m_WindowManager->RegisterToolBox(TimelineDesc, TimelineWindow);

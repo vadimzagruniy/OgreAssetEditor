@@ -2,6 +2,7 @@
 #include "core/Log.h"
 #include "core/utils/PathUtils.h"
 #include "editor/project/Project.h"
+#include "editor/ui/ToolBoxDesc.h"
 
 #include <imgui.h>
 
@@ -21,8 +22,8 @@ const ImVec4 ErrorColour(0.95f, 0.40f, 0.35f, 1.0f);
 // Constructor
 //
 
-CProjectSettingsWindow::CProjectSettingsWindow(std::shared_ptr<CProject> _Project, std::shared_ptr<core::CLog> _Log):
-  CDockedWindow("Project Settings", "ProjectSettings", false),
+CProjectSettingsWindow::CProjectSettingsWindow(const ui::TToolBoxDesc & _Desc, std::shared_ptr<CProject> _Project, std::shared_ptr<core::CLog> _Log):
+  CDockedWindow(_Desc.Title, "ProjectSettings", _Desc.Visible),
   m_Project(std::move(_Project)),
   m_Log(std::move(_Log)),
   m_NameInput("Name"),
