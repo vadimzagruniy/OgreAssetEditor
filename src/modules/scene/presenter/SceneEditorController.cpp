@@ -7,6 +7,7 @@
 #include "editor/assets/AssetTypeRegistry.h"
 #include "modules/scene/SceneDocument.h"
 #include "modules/scene/SceneSelection.h"
+#include "modules/scene/SceneViewState.h"
 #include "modules/scene/drop/ISceneDropHandler.h"
 #include "modules/scene/drop/SceneDrop.h"
 #include "modules/scene/drop/SceneDropHandlers.h"
@@ -49,6 +50,11 @@ std::string CSceneEditorController::GetSelection() const
   return Selection ? Selection->GetNode() : std::string();
 }
 
+std::shared_ptr<const CSceneViewState> CSceneEditorController::GetViewState() const
+{
+  return m_ViewState.lock();
+}
+
 bool CSceneEditorController::CanPaste() const
 {
   return !m_Clipboard.IsEmpty();
@@ -81,6 +87,36 @@ void CSceneEditorController::Select(const std::string & _Name)
 {
   if (const auto Selection = m_Selection.lock())
     Selection->Select(_Name);
+}
+
+void CSceneEditorController::SetHidden(const std::string & _Name, bool _IsHidden)
+{
+  if (const auto ViewState = m_ViewState.lock())
+    ViewState->SetHidden(_Name, _IsHidden);
+}
+
+void CSceneEditorController::SetLocked(const std::string & _Name, bool _IsLocked)
+{
+  if (const auto ViewState = m_ViewState.lock())
+    ViewState->SetLocked(_Name, _IsLocked);
+}
+
+void CSceneEditorController::ToggleIsolation(const std::string & _Name)
+{
+  const auto ViewState = m_ViewState.lock();
+  if (!ViewState)
+    return;
+
+  if (ViewState->IsIsolating())
+    ViewState->ExitIsolation();
+  else
+    ViewState->Isolate(_Name);
+}
+
+void CSceneEditorController::ShowAll()
+{
+  if (const auto ViewState = m_ViewState.lock())
+    ViewState->ShowAll();
 }
 
 void CSceneEditorController::CreateFromTemplate(const std::string & _TemplateId, const TSceneDropTarget & _Target)
@@ -179,10 +215,11 @@ void CSceneEditorController::DropAsset(const std::filesystem::path & _AssetPath,
 // Interface
 //
 
-void CSceneEditorController::SetDocument(const std::shared_ptr<CSceneDocument> & _Document, const std::shared_ptr<CSceneSelection> & _Selection)
+void CSceneEditorController::SetDocument(const std::shared_ptr<CSceneDocument> & _Document, const std::shared_ptr<CSceneSelection> & _Selection, const std::shared_ptr<CSceneViewState> & _ViewState)
 {
   m_Document  = _Document;
   m_Selection = _Selection;
+  m_ViewState = _ViewState;
 }
 
 void CSceneEditorController::ResetDocument(const CSceneDocument & _Document)
@@ -192,6 +229,7 @@ void CSceneEditorController::ResetDocument(const CSceneDocument & _Document)
 
   m_Document.reset();
   m_Selection.reset();
+  m_ViewState.reset();
 }
 
 //

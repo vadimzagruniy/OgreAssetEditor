@@ -12,6 +12,7 @@ namespace editor
 
 class CRenderScene;
 class CSceneGraph;
+class CSceneViewState;
 struct TViewportFrame;
 
 class CSceneViewportIcons final
@@ -22,11 +23,11 @@ public: // Constructor
 
 public: // Interface
 
-  std::string Draw(const TViewportFrame & _Frame, const CSceneGraph & _Graph, const std::string & _Selection) const;
+  std::string Draw(const TViewportFrame & _Frame, const CSceneGraph & _Graph, const CSceneViewState & _ViewState, const std::string & _Selection) const;
 
 private: // Implementation
 
-  std::string FindHovered(const TViewportFrame & _Frame, const CSceneGraph & _Graph) const;
+  std::string FindHovered(const TViewportFrame & _Frame, const CSceneGraph & _Graph, const CSceneViewState & _ViewState) const;
 
   std::optional<ImVec2> FindScreenPosition(const TViewportFrame & _Frame, const CSceneGraph & _Graph, const std::string & _Name) const;
 

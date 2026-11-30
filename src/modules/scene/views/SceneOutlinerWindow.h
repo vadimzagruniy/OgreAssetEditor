@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editor/ui/DockedWindow.h"
+#include "editor/ui/elements/IconToggle.h"
 
 #include <array>
 #include <memory>
@@ -15,6 +16,7 @@ struct TToolBoxDesc;
 } // namespace ui
 
 class CSceneDocument;
+class CSceneViewState;
 class ISceneEditorPresenter;
 
 class CSceneOutlinerWindow final:
@@ -30,11 +32,17 @@ private: // CWindow
 
 private: // Implementation
 
-  void DrawNode(const CSceneDocument & _Document, const std::string & _Name);
+  void DrawIsolationBar(const CSceneViewState & _ViewState);
+
+  void DrawNode(const CSceneDocument & _Document, const CSceneViewState & _ViewState, const std::string & _Name);
+
+  void DrawViewToggles(const CSceneDocument & _Document, const CSceneViewState & _ViewState, const std::string & _Name);
 
   void DrawRenameField(const CSceneDocument & _Document);
 
   void DrawNodeContextMenu(const std::string & _Name);
+
+  void DrawViewMenuItems(const std::string & _Name);
 
   void DrawCreateMenu(const char * _Label, const std::string & _ParentName) const;
 
@@ -43,6 +51,10 @@ private: // Implementation
   void AcceptDrop(const CSceneDocument & _Document, const std::string & _ParentName) const;
 
   void HandleShortcuts();
+
+  void HandleViewShortcuts(const std::string & _Selection);
+
+  float GetGutterWidth() const;
 
   void BeginRename(const std::string & _Name);
 
@@ -55,6 +67,9 @@ private: // Attributes
   bool                                   m_IsRenameFocusPending;
   std::string                            m_LastSelection;
   bool                                   m_IsRevealPending;
+  float                                  m_GutterX;
+  ui::CIconToggle                        m_VisibilityToggle;
+  ui::CIconToggle                        m_LockToggle;
 };
 
 } // namespace editor

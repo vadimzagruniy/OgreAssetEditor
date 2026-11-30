@@ -3,11 +3,14 @@
 #include "SceneDocument.h"
 #include "SceneSelection.h"
 #include "SceneTemplatePayload.h"
+#include "SceneViewState.h"
 #include "animation/SceneAnimationHost.h"
 #include "core/EditorService.h"
 #include "editor/assets/AssetPayload.h"
+#include "editor/assets/AssetRecord.h"
 #include "editor/render/RenderScene.h"
 #include "editor/settings/EditorSettings.h"
+#include "editor/settings/ProjectUserState.h"
 #include "editor/ui/DragPayload.h"
 #include "editor/ui/DropPayload.h"
 #include "editor/ui/elements/CheckBox.h"
@@ -94,12 +97,14 @@ bool IsMouseInFrame(const TViewportFrame & _Frame)
 // Constructor/Destructor
 //
 
-CSceneWorkspace::CSceneWorkspace(std::shared_ptr<CSceneDocument> _Document, std::shared_ptr<CSceneEditorController> _Controller, std::string _ResourceGroup, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<CEditorSettings> _Settings, std::shared_ptr<const CSnapService> _Snapping, std::shared_ptr<core::CLog> _Log):
+CSceneWorkspace::CSceneWorkspace(std::shared_ptr<CSceneDocument> _Document, std::shared_ptr<CSceneEditorController> _Controller, std::string _ResourceGroup, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<CEditorSettings> _Settings, std::shared_ptr<CProjectUserState> _UserState, std::shared_ptr<const CSnapService> _Snapping, std::shared_ptr<core::CLog> _Log):
   CEditorWorkspace(_Document),
   m_Document(std::move(_Document)),
   m_Selection(std::make_shared<CSceneSelection>()),
+  m_ViewState(std::make_shared<CSceneViewState>()),
   m_Controller(std::move(_Controller)),
   m_Settings(std::move(_Settings)),
+  m_UserState(std::move(_UserState)),
   m_NodeProperties(std::make_shared<CSceneNodePropertySource>(m_Document, m_Selection)),
   m_RenderScene(std::make_unique<CRenderScene>()),
   m_Sync(std::make_unique<CSceneSync>(*m_RenderScene, std::move(_Assets), std::move(_ResourceGroup), std::move(_NodeBindings), std::move(_Log))),
@@ -119,7 +124,9 @@ CSceneWorkspace::CSceneWorkspace(std::shared_ptr<CSceneDocument> _Document, std:
 {
   GetServices().Register<ISceneAnimationHost>(m_AnimationHost);
 
-  m_Sync->Update(*m_Document);
+  LoadViewState();
+
+  m_Sync->Update(*m_Document, *m_ViewState);
   m_RenderScene->MarkContentReplaced();
   UpdateHeadlight();
 
@@ -135,6 +142,8 @@ CSceneWorkspace::CSceneWorkspace(std::shared_ptr<CSceneDocument> _Document, std:
 CSceneWorkspace::~CSceneWorkspace()
 {
   m_Document->GetChangedSignal().Disconnect(m_ChangedConnection);
+
+  SaveViewState();
 }
 
 //
@@ -156,7 +165,7 @@ std::shared_ptr<IPropertySource> CSceneWorkspace::GetInspected() const
 
 void CSceneWorkspace::OnActivated()
 {
-  m_Controller->SetDocument(m_Document, m_Selection);
+  m_Controller->SetDocument(m_Document, m_Selection, m_ViewState);
   m_RenderScene->SetActive(true);
 }
 
@@ -169,7 +178,7 @@ void CSceneWorkspace::OnDeactivated()
 
 void CSceneWorkspace::OnGui()
 {
-  if (m_Sync->Update(*m_Document))
+  if (m_Sync->Update(*m_Document, *m_ViewState))
   {
     m_RenderScene->MarkContentChanged();
     UpdateHeadlight();
@@ -177,10 +186,11 @@ void CSceneWorkspace::OnGui()
 
   m_AnimationHost->ApplyPreview();
 
-  m_Sync->SetHighlightedNode(m_Selection->GetNode());
+  m_Sync->SetHighlightedNode(IsSelectionVisible() ? m_Selection->GetNode() : std::string());
 
   HandleShortcuts();
   HandleEditShortcuts();
+  HandleViewShortcuts();
   DrawToolbar();
 
   m_Viewport->SetGridStep(m_Settings->GetSnapSettings().TranslateStep);
@@ -195,7 +205,10 @@ void CSceneWorkspace::SetupViewport()
 {
   m_Viewport->OnPick([this](const Ogre::Ray & _Ray)
   {
-    m_Selection->Select(m_Sync->Pick(_Ray));
+    m_Selection->Select(m_Sync->Pick(_Ray, [this](const std::string & _Name)
+    {
+      return m_ViewState->IsPickable(m_Document->GetGraph(), _Name);
+    }));
   });
 
   m_Viewport->OnOverlay([this](const TViewportFrame & _Frame)
@@ -334,12 +347,26 @@ void CSceneWorkspace::HandleEditShortcuts()
     m_Controller->DeleteNode(Selection);
 }
 
+void CSceneWorkspace::HandleViewShortcuts()
+{
+  const std::string & Selection = m_Selection->GetNode();
+
+  if (ImGui::Shortcut(ImGuiMod_Alt | ImGuiKey_H))
+    m_Controller->ShowAll();
+
+  if (ImGui::Shortcut(ImGuiMod_Shift | ImGuiKey_H))
+    m_Controller->ToggleIsolation(Selection);
+
+  if (!Selection.empty() && ImGui::Shortcut(ImGuiKey_H))
+    m_Controller->SetHidden(Selection, !m_ViewState->IsHidden(Selection));
+}
+
 bool CSceneWorkspace::DrawOverlay(const TViewportFrame & _Frame)
 {
   HandleAssetDrop(_Frame);
   HandleTemplateDrop(_Frame);
 
-  const std::string HoveredIcon = m_Icons->Draw(_Frame, m_Document->GetGraph(), m_Selection->GetNode());
+  const std::string HoveredIcon = m_Icons->Draw(_Frame, m_Document->GetGraph(), *m_ViewState, m_Selection->GetNode());
 
   if (DrawGizmo(_Frame))
     return true;
@@ -390,7 +417,12 @@ Ogre::Vector3 CSceneWorkspace::FindDropPosition(const TViewportFrame & _Frame) c
   const ImVec2    Mouse = ImGui::GetIO().MousePos;
   const Ogre::Ray Ray   = m_RenderScene->GetViewportRay((Mouse.x - _Frame.Origin.x) / _Frame.Size.x, (Mouse.y - _Frame.Origin.y) / _Frame.Size.y);
 
-  if (const auto Distance = m_Sync->PickDistance(Ray))
+  const auto IsVisible = [this](const std::string & _Name)
+  {
+    return !m_ViewState->IsHiddenInView(m_Document->GetGraph(), _Name);
+  };
+
+  if (const auto Distance = m_Sync->PickDistance(Ray, IsVisible))
     return Ray.getPoint(*Distance);
 
   const auto GroundHit = Ray.intersects(Ogre::Plane(Ogre::Vector3::UNIT_Y, 0.0f));
@@ -402,9 +434,10 @@ Ogre::Vector3 CSceneWorkspace::FindDropPosition(const TViewportFrame & _Frame) c
 
 bool CSceneWorkspace::DrawGizmo(const TViewportFrame & _Frame)
 {
-  const std::string & Selection = m_Selection->GetNode();
-  if (Selection.empty())
+  if (!IsSelectionVisible())
     return false;
+
+  const std::string & Selection = m_Selection->GetNode();
 
   return m_Gizmo->Draw(_Frame, m_Document->GetGraph().GetWorldTransform(Selection));
 }
@@ -412,6 +445,45 @@ bool CSceneWorkspace::DrawGizmo(const TViewportFrame & _Frame)
 void CSceneWorkspace::UpdateHeadlight()
 {
   m_RenderScene->SetHeadlightEnabled(!m_Document->GetGraph().HasNodeOfType(CLightNode::TypeId));
+}
+
+void CSceneWorkspace::LoadViewState()
+{
+  const auto & AssetId = m_Document->GetRecord().Id;
+  if (!AssetId.IsValid())
+    return;
+
+  const auto Section = m_UserState->GetSection(std::string(CSceneViewState::UserStateSection));
+  const auto Data    = Section.find(AssetId.ToString());
+
+  if (Data != Section.end())
+    m_ViewState->Read(*Data, m_Document->GetGraph());
+}
+
+void CSceneWorkspace::SaveViewState() const
+{
+  const auto & AssetId = m_Document->GetRecord().Id;
+  if (!AssetId.IsValid())
+    return;
+
+  const std::string SectionName(CSceneViewState::UserStateSection);
+  const auto        Data = m_ViewState->Write(m_Document->GetGraph());
+
+  auto Section = m_UserState->GetSection(SectionName);
+
+  if (Data.empty())
+    Section.erase(AssetId.ToString());
+  else
+    Section[AssetId.ToString()] = Data;
+
+  m_UserState->SetSection(SectionName, Section);
+}
+
+bool CSceneWorkspace::IsSelectionVisible() const
+{
+  const std::string & Selection = m_Selection->GetNode();
+
+  return !Selection.empty() && !m_ViewState->IsHiddenInView(m_Document->GetGraph(), Selection);
 }
 
 //
@@ -430,11 +502,16 @@ void CSceneWorkspace::OnDocumentChanged(const TSceneChange & _Change)
     case ESceneChangeKind::Renamed:
       if (m_Selection->GetNode() == _Change.Name)
         m_Selection->Select(_Change.NewName);
+
+      m_ViewState->RenameNode(_Change.Name, _Change.NewName);
       break;
 
     case ESceneChangeKind::Removed:
       if (!m_Document->GetGraph().HasNode(m_Selection->GetNode()))
         m_Selection->Clear();
+
+      if (m_ViewState->IsIsolating() && !m_Document->GetGraph().HasNode(m_ViewState->GetIsolatedNode()))
+        m_ViewState->ExitIsolation();
       break;
 
     case ESceneChangeKind::AnimationsChanged:

@@ -1,6 +1,7 @@
 #include "SceneEditorModule.h"
 #include "SceneAssetType.h"
 #include "SceneFactory.h"
+#include "SceneViewState.h"
 #include "core/ActionQueue.h"
 #include "core/EditorService.h"
 #include "core/Log.h"
@@ -8,10 +9,13 @@
 #include "drop/SceneDropHandlers.h"
 #include "editor/assets/AssetDatabase.h"
 #include "editor/assets/AssetFactoryRegistry.h"
+#include "editor/assets/AssetId.h"
+#include "editor/assets/AssetRecord.h"
 #include "editor/assets/AssetTypeRegistry.h"
 #include "editor/modules/ModuleInfo.h"
 #include "editor/modules/ModuleRegistry.h"
 #include "editor/settings/EditorSettings.h"
+#include "editor/settings/ProjectUserState.h"
 #include "editor/ui/ToolBoxDesc.h"
 #include "editor/ui/WindowManager.h"
 #include "editor/viewport/snapping/SnapService.h"
@@ -32,6 +36,7 @@
 #include <array>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace editor
 {
@@ -72,6 +77,28 @@ void RegisterTemplates(CSceneNodeTemplates & _Templates)
   }
 }
 
+void RemoveMissingScenes(CProjectUserState & _UserState, const CAssetDatabase & _Assets)
+{
+  const std::string SectionName(CSceneViewState::UserStateSection);
+
+  auto                     Section = _UserState.GetSection(SectionName);
+  std::vector<std::string> MissingKeys;
+
+  for (const auto & [Key, Data] : Section.items())
+  {
+    TAssetId     AssetId;
+    TAssetRecord Record;
+
+    if (!TAssetId::FromString(Key, AssetId) || !_Assets.FindById(AssetId, Record))
+      MissingKeys.push_back(Key);
+  }
+
+  for (const auto & Key : MissingKeys)
+    Section.erase(Key);
+
+  _UserState.SetSection(SectionName, Section);
+}
+
 } // namespace
 
 //
@@ -94,14 +121,17 @@ bool CSceneEditorModule::Startup(core::CEditorService & _Services, std::string &
   auto AssetDatabase  = _Services.GetService<CAssetDatabase>();
   auto Settings       = _Services.GetService<CEditorSettings>();
   auto SnapService    = _Services.GetService<CSnapService>();
+  auto UserState      = _Services.GetService<CProjectUserState>();
 
-  if (!AssetTypes || !AssetFactories || !WindowManager || !ActionQueue || !EditorLog || !AssetDatabase || !Settings || !SnapService)
+  if (!AssetTypes || !AssetFactories || !WindowManager || !ActionQueue || !EditorLog || !AssetDatabase || !Settings || !SnapService || !UserState)
   {
-    _Error = "Scene Editor module requires the asset type registry, asset factory registry, asset database, editor settings, snap service, window manager, action queue and log services.";
+    _Error = "Scene Editor module requires the asset type registry, asset factory registry, asset database, editor settings, project user state, snap service, window manager, action queue and log services.";
     return false;
   }
 
   m_WindowManager = std::move(WindowManager);
+
+  RemoveMissingScenes(*UserState, *AssetDatabase);
 
   auto NodeTypes = std::make_shared<CSceneNodeTypes>();
   NodeTypes->Register<CSceneNode>("Empty", "General", ESceneNodeIcon::Empty);
@@ -128,7 +158,7 @@ bool CSceneEditorModule::Startup(core::CEditorService & _Services, std::string &
   const ui::TToolBoxDesc ObjectsDesc{GetInfo().Name, "Scene Objects", false, ui::EDockSlot::RightBottom, 0};
   m_WindowManager->RegisterToolBox(ObjectsDesc, std::make_shared<CSceneObjectsWindow>(ObjectsDesc, Controller));
 
-  AssetTypes->Register(std::make_shared<CSceneAssetType>(std::move(Controller), NodeTypes, std::move(NodeBindings), std::move(AssetDatabase), std::move(Settings), std::move(SnapService), std::move(EditorLog)));
+  AssetTypes->Register(std::make_shared<CSceneAssetType>(std::move(Controller), NodeTypes, std::move(NodeBindings), std::move(AssetDatabase), std::move(Settings), std::move(UserState), std::move(SnapService), std::move(EditorLog)));
   AssetFactories->Register(std::make_shared<CSceneFactory>(std::move(NodeTypes)));
 
   return true;

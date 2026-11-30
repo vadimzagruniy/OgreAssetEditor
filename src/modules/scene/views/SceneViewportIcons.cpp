@@ -4,6 +4,7 @@
 #include "modules/scene/model/SceneGraph.h"
 #include "modules/scene/model/SceneNode.h"
 #include "modules/scene/model/SceneNodeTypes.h"
+#include "modules/scene/SceneViewState.h"
 
 #include <OgreCamera.h>
 #include <OgreMath.h>
@@ -114,9 +115,9 @@ CSceneViewportIcons::CSceneViewportIcons(const CRenderScene & _RenderScene):
 // Interface
 //
 
-std::string CSceneViewportIcons::Draw(const TViewportFrame & _Frame, const CSceneGraph & _Graph, const std::string & _Selection) const
+std::string CSceneViewportIcons::Draw(const TViewportFrame & _Frame, const CSceneGraph & _Graph, const CSceneViewState & _ViewState, const std::string & _Selection) const
 {
-  const std::string Hovered = CanHover(_Frame) ? FindHovered(_Frame, _Graph) : std::string();
+  const std::string Hovered = CanHover(_Frame) ? FindHovered(_Frame, _Graph, _ViewState) : std::string();
   const float       Radius  = GetIconRadius();
 
   auto & DrawList = *ImGui::GetWindowDrawList();
@@ -125,7 +126,7 @@ std::string CSceneViewportIcons::Draw(const TViewportFrame & _Frame, const CScen
   for (const auto & Name : _Graph.GetNodeNames())
   {
     const ESceneNodeIcon Icon = GetIcon(_Graph, Name);
-    if (Icon == ESceneNodeIcon::None)
+    if (Icon == ESceneNodeIcon::None || _ViewState.IsHiddenInView(_Graph, Name))
       continue;
 
     const auto Center = FindScreenPosition(_Frame, _Graph, Name);
@@ -144,7 +145,7 @@ std::string CSceneViewportIcons::Draw(const TViewportFrame & _Frame, const CScen
 // Implementation
 //
 
-std::string CSceneViewportIcons::FindHovered(const TViewportFrame & _Frame, const CSceneGraph & _Graph) const
+std::string CSceneViewportIcons::FindHovered(const TViewportFrame & _Frame, const CSceneGraph & _Graph, const CSceneViewState & _ViewState) const
 {
   const ImVec2 Mouse = ImGui::GetMousePos();
 
@@ -153,7 +154,7 @@ std::string CSceneViewportIcons::FindHovered(const TViewportFrame & _Frame, cons
 
   for (const auto & Name : _Graph.GetNodeNames())
   {
-    if (GetIcon(_Graph, Name) == ESceneNodeIcon::None)
+    if (GetIcon(_Graph, Name) == ESceneNodeIcon::None || !_ViewState.IsPickable(_Graph, Name))
       continue;
 
     const auto Center = FindScreenPosition(_Frame, _Graph, Name);

@@ -25,6 +25,7 @@ class CComboBox;
 
 class CAssetDatabase;
 class CEditorSettings;
+class CProjectUserState;
 class CRenderScene;
 class CSceneAnimationHost;
 class CSceneDocument;
@@ -34,6 +35,7 @@ class CSceneNodePropertySource;
 class CSceneSelection;
 class CSceneSync;
 class CSceneTransformTool;
+class CSceneViewState;
 class CSceneViewportIcons;
 class CSnapService;
 class CTransformGizmo;
@@ -46,7 +48,7 @@ class CSceneWorkspace final:
 {
 public: // Constructor/Destructor
 
-  CSceneWorkspace(std::shared_ptr<CSceneDocument> _Document, std::shared_ptr<CSceneEditorController> _Controller, std::string _ResourceGroup, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<CEditorSettings> _Settings, std::shared_ptr<const CSnapService> _Snapping, std::shared_ptr<core::CLog> _Log);
+  CSceneWorkspace(std::shared_ptr<CSceneDocument> _Document, std::shared_ptr<CSceneEditorController> _Controller, std::string _ResourceGroup, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<CEditorSettings> _Settings, std::shared_ptr<CProjectUserState> _UserState, std::shared_ptr<const CSnapService> _Snapping, std::shared_ptr<core::CLog> _Log);
 
   ~CSceneWorkspace() override;
 
@@ -78,6 +80,8 @@ private: // Implementation
 
   void HandleEditShortcuts();
 
+  void HandleViewShortcuts();
+
   bool DrawOverlay(const TViewportFrame & _Frame);
 
   void HandleAssetDrop(const TViewportFrame & _Frame);
@@ -90,6 +94,12 @@ private: // Implementation
 
   void UpdateHeadlight();
 
+  void LoadViewState();
+
+  void SaveViewState() const;
+
+  bool IsSelectionVisible() const;
+
 private: // Events
 
   void OnDocumentChanged(const TSceneChange & _Change);
@@ -98,8 +108,10 @@ private: // Attributes
 
   std::shared_ptr<CSceneDocument>           m_Document;
   std::shared_ptr<CSceneSelection>          m_Selection;
+  std::shared_ptr<CSceneViewState>          m_ViewState;
   std::shared_ptr<CSceneEditorController>   m_Controller;
   std::shared_ptr<CEditorSettings>          m_Settings;
+  std::shared_ptr<CProjectUserState>        m_UserState;
   std::shared_ptr<CSceneNodePropertySource> m_NodeProperties;
   std::unique_ptr<CRenderScene>             m_RenderScene;
   std::unique_ptr<CSceneSync>               m_Sync;

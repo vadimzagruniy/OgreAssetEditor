@@ -19,12 +19,13 @@ namespace editor
 // Constructor
 //
 
-CSceneAssetType::CSceneAssetType(std::shared_ptr<CSceneEditorController> _Controller, std::shared_ptr<const CSceneNodeTypes> _NodeTypes, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<CEditorSettings> _Settings, std::shared_ptr<const CSnapService> _Snapping, std::shared_ptr<core::CLog> _Log):
+CSceneAssetType::CSceneAssetType(std::shared_ptr<CSceneEditorController> _Controller, std::shared_ptr<const CSceneNodeTypes> _NodeTypes, std::shared_ptr<const CSceneNodeBindings> _NodeBindings, std::shared_ptr<const CAssetDatabase> _Assets, std::shared_ptr<CEditorSettings> _Settings, std::shared_ptr<CProjectUserState> _UserState, std::shared_ptr<const CSnapService> _Snapping, std::shared_ptr<core::CLog> _Log):
   m_Controller(std::move(_Controller)),
   m_NodeTypes(std::move(_NodeTypes)),
   m_NodeBindings(std::move(_NodeBindings)),
   m_Assets(std::move(_Assets)),
   m_Settings(std::move(_Settings)),
+  m_UserState(std::move(_UserState)),
   m_Snapping(std::move(_Snapping)),
   m_Log(std::move(_Log))
 {
@@ -59,7 +60,7 @@ EAssetOpenResult CSceneAssetType::OpenAsset(const TAssetRecord & _Asset, const s
     return EAssetOpenResult::Failed;
   }
 
-  _Workspace = std::make_unique<CSceneWorkspace>(std::move(Document), m_Controller, _ResourceGroup, m_NodeBindings, m_Assets, m_Settings, m_Snapping, m_Log);
+  _Workspace = std::make_unique<CSceneWorkspace>(std::move(Document), m_Controller, _ResourceGroup, m_NodeBindings, m_Assets, m_Settings, m_UserState, m_Snapping, m_Log);
 
   return EAssetOpenResult::OpenedInWorkspace;
 }

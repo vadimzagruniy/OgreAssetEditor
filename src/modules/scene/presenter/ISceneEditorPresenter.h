@@ -13,6 +13,7 @@ namespace editor
 {
 
 class CSceneDocument;
+class CSceneViewState;
 
 class ISceneEditorPresenter
 {
@@ -26,6 +27,8 @@ public: // State
 
   virtual std::string GetSelection() const = 0;
 
+  virtual std::shared_ptr<const CSceneViewState> GetViewState() const = 0;
+
   virtual bool CanPaste() const = 0;
 
   virtual const std::vector<TSceneNodeTemplate> & GetTemplates() const = 0;
@@ -35,6 +38,14 @@ public: // State
 public: // Actions
 
   virtual void Select(const std::string & _Name) = 0;
+
+  virtual void SetHidden(const std::string & _Name, bool _IsHidden) = 0;
+
+  virtual void SetLocked(const std::string & _Name, bool _IsLocked) = 0;
+
+  virtual void ToggleIsolation(const std::string & _Name) = 0;
+
+  virtual void ShowAll() = 0;
 
   virtual void CreateFromTemplate(const std::string & _TemplateId, const TSceneDropTarget & _Target) = 0;
 

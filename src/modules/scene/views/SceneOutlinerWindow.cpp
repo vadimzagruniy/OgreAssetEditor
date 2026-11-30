@@ -2,12 +2,14 @@
 #include "editor/assets/AssetPayload.h"
 #include "editor/ui/DragPayload.h"
 #include "editor/ui/DropPayload.h"
+#include "editor/ui/elements/ToggleGlyph.h"
 #include "editor/ui/ToolBoxDesc.h"
 #include "modules/scene/model/SceneGraph.h"
 #include "modules/scene/model/SceneNode.h"
 #include "modules/scene/presenter/ISceneEditorPresenter.h"
 #include "modules/scene/SceneDocument.h"
 #include "modules/scene/SceneTemplatePayload.h"
+#include "modules/scene/SceneViewState.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -32,6 +34,8 @@ constexpr ImGuiTreeNodeFlags NodeFlags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiT
 
 const ImVec4 ErrorColour(0.95f, 0.40f, 0.35f, 1.0f);
 
+constexpr float ToggleSpacing = 2.0f;
+
 } // namespace
 
 //
@@ -43,7 +47,10 @@ CSceneOutlinerWindow::CSceneOutlinerWindow(const ui::TToolBoxDesc & _Desc, std::
   m_Presenter(std::move(_Presenter)),
   m_RenameBuffer{},
   m_IsRenameFocusPending(false),
-  m_IsRevealPending(false)
+  m_IsRevealPending(false),
+  m_GutterX(0.0f),
+  m_VisibilityToggle("##Visibility", ui::EToggleGlyph::Eye),
+  m_LockToggle("##Lock", ui::EToggleGlyph::Lock)
 {
   // Empty
 }
@@ -54,8 +61,9 @@ CSceneOutlinerWindow::CSceneOutlinerWindow(const ui::TToolBoxDesc & _Desc, std::
 
 void CSceneOutlinerWindow::OnGui()
 {
-  const auto Document = m_Presenter->GetDocument();
-  if (!Document)
+  const auto Document  = m_Presenter->GetDocument();
+  const auto ViewState = m_Presenter->GetViewState();
+  if (!Document || !ViewState)
   {
     ImGui::TextUnformatted("No scene is open");
     return;
@@ -65,8 +73,15 @@ void CSceneOutlinerWindow::OnGui()
   m_IsRevealPending = Selection != m_LastSelection;
   m_LastSelection   = Selection;
 
+  DrawIsolationBar(*ViewState);
+
+  m_GutterX = ImGui::GetCursorPosX();
+  ImGui::Indent(GetGutterWidth());
+
   for (const auto & Name : Document->GetGraph().GetRootNodes())
-    DrawNode(*Document, Name);
+    DrawNode(*Document, *ViewState, Name);
+
+  ImGui::Unindent(GetGutterWidth());
 
   if (!m_RenameError.empty())
     ImGui::TextColored(ErrorColour, "%s", m_RenameError.c_str());
@@ -79,7 +94,21 @@ void CSceneOutlinerWindow::OnGui()
 // Implementation
 //
 
-void CSceneOutlinerWindow::DrawNode(const CSceneDocument & _Document, const std::string & _Name)
+void CSceneOutlinerWindow::DrawIsolationBar(const CSceneViewState & _ViewState)
+{
+  if (!_ViewState.IsIsolating())
+    return;
+
+  ImGui::TextDisabled("Isolated: %s", _ViewState.GetIsolatedNode().c_str());
+  ImGui::SameLine();
+
+  if (ImGui::SmallButton("Exit"))
+    m_Presenter->ToggleIsolation(_ViewState.GetIsolatedNode());
+
+  ImGui::Separator();
+}
+
+void CSceneOutlinerWindow::DrawNode(const CSceneDocument & _Document, const CSceneViewState & _ViewState, const std::string & _Name)
 {
   const auto & Node = _Document.GetGraph().GetNode(_Name);
 
@@ -96,8 +125,17 @@ void CSceneOutlinerWindow::DrawNode(const CSceneDocument & _Document, const std:
   if (IsSelectionInside)
     ImGui::SetNextItemOpen(true);
 
+  DrawViewToggles(_Document, _ViewState, _Name);
+
+  const bool IsHiddenInView = _ViewState.IsHiddenInView(_Document.GetGraph(), _Name);
+  if (IsHiddenInView)
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+
   const bool IsRenaming = m_RenamingNode == _Name;
   const bool IsOpen     = ImGui::TreeNodeEx("##Node", Flags, "%s", IsRenaming ? "" : _Name.c_str());
+
+  if (IsHiddenInView)
+    ImGui::PopStyleColor();
 
   if (m_IsRevealPending && m_LastSelection == _Name)
     ImGui::ScrollToItem(ImGuiScrollFlags_KeepVisibleEdgeY);
@@ -124,12 +162,41 @@ void CSceneOutlinerWindow::DrawNode(const CSceneDocument & _Document, const std:
   if (IsOpen)
   {
     for (const auto & ChildName : Node.GetChildren())
-      DrawNode(_Document, ChildName);
+      DrawNode(_Document, _ViewState, ChildName);
 
     ImGui::TreePop();
   }
 
   ImGui::PopID();
+}
+
+void CSceneOutlinerWindow::DrawViewToggles(const CSceneDocument & _Document, const CSceneViewState & _ViewState, const std::string & _Name)
+{
+  const auto & Graph             = _Document.GetGraph();
+  const float  RowX              = ImGui::GetCursorPosX();
+  const bool   IsHidden          = _ViewState.IsHidden(_Name);
+  const bool   IsLocked          = _ViewState.IsLocked(_Name);
+  const bool   IsHiddenInherited = !IsHidden && _ViewState.IsHiddenInView(Graph, _Name);
+  const bool   IsLockedInherited = !IsLocked && _ViewState.IsLockedInView(Graph, _Name);
+
+  ImGui::SetCursorPosX(m_GutterX);
+
+  m_VisibilityToggle.SetChecked(IsHidden).SetInherited(IsHiddenInherited).SetTooltip(IsHidden ? "Show (H)" : "Hide (H)").OnToggled([this, &_Name](bool _IsChecked)
+  {
+    m_Presenter->SetHidden(_Name, _IsChecked);
+  });
+
+  m_VisibilityToggle.Draw();
+  ImGui::SameLine(0.0f, ToggleSpacing);
+
+  m_LockToggle.SetChecked(IsLocked).SetInherited(IsLockedInherited).SetTooltip(IsLocked ? "Unlock" : "Lock: not selectable in the viewport").OnToggled([this, &_Name](bool _IsChecked)
+  {
+    m_Presenter->SetLocked(_Name, _IsChecked);
+  });
+
+  m_LockToggle.Draw();
+  ImGui::SameLine();
+  ImGui::SetCursorPosX(RowX);
 }
 
 void CSceneOutlinerWindow::DrawRenameField(const CSceneDocument & _Document)
@@ -195,7 +262,33 @@ void CSceneOutlinerWindow::DrawNodeContextMenu(const std::string & _Name)
   if (ImGui::MenuItem("Delete", "Del"))
     m_Presenter->DeleteNode(_Name);
 
+  ImGui::Separator();
+
+  DrawViewMenuItems(_Name);
+
   ImGui::EndPopup();
+}
+
+void CSceneOutlinerWindow::DrawViewMenuItems(const std::string & _Name)
+{
+  const auto ViewState = m_Presenter->GetViewState();
+  if (!ViewState)
+    return;
+
+  const bool IsHidden = ViewState->IsHidden(_Name);
+  const bool IsLocked = ViewState->IsLocked(_Name);
+
+  if (ImGui::MenuItem(IsHidden ? "Show" : "Hide", "H"))
+    m_Presenter->SetHidden(_Name, !IsHidden);
+
+  if (ImGui::MenuItem(IsLocked ? "Unlock" : "Lock"))
+    m_Presenter->SetLocked(_Name, !IsLocked);
+
+  if (ImGui::MenuItem(ViewState->IsIsolating() ? "Exit Isolation" : "Isolate", "Shift+H"))
+    m_Presenter->ToggleIsolation(_Name);
+
+  if (ImGui::MenuItem("Show All", "Alt+H"))
+    m_Presenter->ShowAll();
 }
 
 void CSceneOutlinerWindow::DrawCreateMenu(const char * _Label, const std::string & _ParentName) const
@@ -283,6 +376,8 @@ void CSceneOutlinerWindow::HandleShortcuts()
   if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_V))
     m_Presenter->PasteNode(Selection, false);
 
+  HandleViewShortcuts(Selection);
+
   if (Selection.empty())
     return;
 
@@ -297,6 +392,27 @@ void CSceneOutlinerWindow::HandleShortcuts()
 
   if (ImGui::IsKeyPressed(ImGuiKey_F2, false))
     BeginRename(Selection);
+}
+
+void CSceneOutlinerWindow::HandleViewShortcuts(const std::string & _Selection)
+{
+  const auto ViewState = m_Presenter->GetViewState();
+  if (!ViewState)
+    return;
+
+  if (ImGui::Shortcut(ImGuiMod_Alt | ImGuiKey_H))
+    m_Presenter->ShowAll();
+
+  if (ImGui::Shortcut(ImGuiMod_Shift | ImGuiKey_H))
+    m_Presenter->ToggleIsolation(_Selection);
+
+  if (!_Selection.empty() && ImGui::Shortcut(ImGuiKey_H))
+    m_Presenter->SetHidden(_Selection, !ViewState->IsHidden(_Selection));
+}
+
+float CSceneOutlinerWindow::GetGutterWidth() const
+{
+  return m_VisibilityToggle.CalcDesiredSize().x + m_LockToggle.CalcDesiredSize().x + ToggleSpacing * 2.0f;
 }
 
 void CSceneOutlinerWindow::BeginRename(const std::string & _Name)

@@ -19,6 +19,7 @@ class CAssetTypeRegistry;
 class CSceneDropHandlers;
 class CSceneNodeTemplates;
 class CSceneSelection;
+class CSceneViewState;
 struct TSceneDrop;
 
 class CSceneEditorController final:
@@ -34,6 +35,8 @@ public: // ISceneEditorPresenter state
 
   std::string GetSelection() const override;
 
+  std::shared_ptr<const CSceneViewState> GetViewState() const override;
+
   bool CanPaste() const override;
 
   const std::vector<TSceneNodeTemplate> & GetTemplates() const override;
@@ -43,6 +46,14 @@ public: // ISceneEditorPresenter state
 public: // ISceneEditorPresenter actions
 
   void Select(const std::string & _Name) override;
+
+  void SetHidden(const std::string & _Name, bool _IsHidden) override;
+
+  void SetLocked(const std::string & _Name, bool _IsLocked) override;
+
+  void ToggleIsolation(const std::string & _Name) override;
+
+  void ShowAll() override;
 
   void CreateFromTemplate(const std::string & _TemplateId, const TSceneDropTarget & _Target) override;
 
@@ -62,7 +73,7 @@ public: // ISceneEditorPresenter actions
 
 public: // Interface
 
-  void SetDocument(const std::shared_ptr<CSceneDocument> & _Document, const std::shared_ptr<CSceneSelection> & _Selection);
+  void SetDocument(const std::shared_ptr<CSceneDocument> & _Document, const std::shared_ptr<CSceneSelection> & _Selection, const std::shared_ptr<CSceneViewState> & _ViewState);
 
   void ResetDocument(const CSceneDocument & _Document);
 
@@ -81,6 +92,7 @@ private: // Attributes
   std::shared_ptr<const CSceneNodeTemplates> m_Templates;
   std::weak_ptr<CSceneDocument>              m_Document;
   std::weak_ptr<CSceneSelection>             m_Selection;
+  std::weak_ptr<CSceneViewState>             m_ViewState;
   CSceneClipboard                            m_Clipboard;
 };
 

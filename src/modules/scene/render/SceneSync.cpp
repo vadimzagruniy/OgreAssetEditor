@@ -5,6 +5,7 @@
 #include "editor/assets/AssetDatabase.h"
 #include "editor/render/RenderScene.h"
 #include "modules/scene/SceneDocument.h"
+#include "modules/scene/SceneViewState.h"
 #include "modules/scene/model/SceneGraph.h"
 #include "modules/scene/model/SceneNode.h"
 
@@ -36,7 +37,8 @@ CSceneSync::CSceneSync(CRenderScene & _RenderScene, std::shared_ptr<const CAsset
   m_NodeBindings(std::move(_NodeBindings)),
   m_Log(std::move(_Log)),
   m_MeshCache(std::move(_ResourceGroup)),
-  m_AssetsRevision(m_Assets->GetRevision())
+  m_AssetsRevision(m_Assets->GetRevision()),
+  m_ViewRevision(0)
 {
   // Empty
 }
@@ -51,15 +53,12 @@ CSceneSync::~CSceneSync()
 // Interface
 //
 
-bool CSceneSync::Update(CSceneDocument & _Document)
+bool CSceneSync::Update(CSceneDocument & _Document, const CSceneViewState & _ViewState)
 {
   const auto & Graph = _Document.GetGraph();
 
   const bool IsReapplied = ReapplyAssets(Graph);
-
-  const auto DirtyNodes = _Document.TakeDirtyNodes();
-  if (DirtyNodes.empty())
-    return IsReapplied;
+  const auto DirtyNodes  = _Document.TakeDirtyNodes();
 
   DestroyRemovedNodes(Graph, DirtyNodes);
   CreateAddedNodes(Graph, DirtyNodes);
@@ -70,7 +69,12 @@ bool CSceneSync::Update(CSceneDocument & _Document)
       ApplyNode(Graph, Name);
   }
 
-  return true;
+  const bool IsContentChanged = IsReapplied || !DirtyNodes.empty();
+
+  if (IsContentChanged || m_ViewRevision != _ViewState.GetRevision())
+    ApplyVisibility(Graph, _ViewState);
+
+  return IsContentChanged;
 }
 
 void CSceneSync::SetHighlightedNode(const std::string & _Name)
@@ -84,22 +88,22 @@ void CSceneSync::SetHighlightedNode(const std::string & _Name)
   ShowBounds(m_HighlightedNode, true);
 }
 
-std::string CSceneSync::Pick(const Ogre::Ray & _Ray) const
+std::string CSceneSync::Pick(const Ogre::Ray & _Ray, const TNodeFilter & _Filter) const
 {
   std::string PickedName;
   float       Distance = 0.0f;
 
-  FindHit(_Ray, PickedName, Distance);
+  FindHit(_Ray, _Filter, PickedName, Distance);
 
   return PickedName;
 }
 
-std::optional<float> CSceneSync::PickDistance(const Ogre::Ray & _Ray) const
+std::optional<float> CSceneSync::PickDistance(const Ogre::Ray & _Ray, const TNodeFilter & _Filter) const
 {
   std::string PickedName;
   float       Distance = 0.0f;
 
-  if (!FindHit(_Ray, PickedName, Distance))
+  if (!FindHit(_Ray, _Filter, PickedName, Distance))
     return std::nullopt;
 
   return Distance;
@@ -131,7 +135,7 @@ void CSceneSync::RestoreNode(const CSceneGraph & _Graph, const std::string & _Na
 // Implementation
 //
 
-bool CSceneSync::FindHit(const Ogre::Ray & _Ray, std::string & _Name, float & _Distance) const
+bool CSceneSync::FindHit(const Ogre::Ray & _Ray, const TNodeFilter & _Filter, std::string & _Name, float & _Distance) const
 {
   auto * SceneManager = m_RenderScene.GetSceneManager();
   auto * Query        = SceneManager->createRayQuery(_Ray);
@@ -145,13 +149,14 @@ bool CSceneSync::FindHit(const Ogre::Ray & _Ray, std::string & _Name, float & _D
       continue;
 
     const auto & Binding = Entry.movable->getUserObjectBindings().getUserAny(NodeNameBinding);
-    if (const auto * Name = Ogre::any_cast<std::string>(&Binding))
-    {
-      _Name     = *Name;
-      _Distance = Entry.distance;
-      IsHit     = true;
-      break;
-    }
+    const auto * Name    = Ogre::any_cast<std::string>(&Binding);
+    if (!Name || !_Filter(*Name))
+      continue;
+
+    _Name     = *Name;
+    _Distance = Entry.distance;
+    IsHit     = true;
+    break;
   }
 
   SceneManager->destroyQuery(Query);
@@ -228,6 +233,17 @@ void CSceneSync::ApplyNode(const CSceneGraph & _Graph, const std::string & _Name
 
   for (auto * Object : Binding.Node->getAttachedObjects())
     Object->getUserObjectBindings().setUserAny(NodeNameBinding, Ogre::Any(Node.GetName()));
+}
+
+void CSceneSync::ApplyVisibility(const CSceneGraph & _Graph, const CSceneViewState & _ViewState)
+{
+  for (auto & [Name, Binding] : m_Bindings)
+  {
+    if (_Graph.HasNode(Name))
+      Binding.Node->setVisible(!_ViewState.IsHiddenInView(_Graph, Name), false);
+  }
+
+  m_ViewRevision = _ViewState.GetRevision();
 }
 
 void CSceneSync::ApplyParent(TOgreNodeBinding & _Binding, const CSceneNode & _Node)
